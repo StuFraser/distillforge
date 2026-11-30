@@ -22,3 +22,4 @@ marketing/
 # Benchmark harness: local config (may hold keys) and results
 tools/DistillForge.Bench/bench.json
 bench-results/
+api/AzuriteConfig

@@ -30,6 +30,8 @@ if (auth.IsEnabled)
         options.ProviderOptions.Authentication.ClientId = auth.ClientId!;
         options.ProviderOptions.DefaultAccessTokenScopes.Add(auth.ApiScope!);
         options.ProviderOptions.LoginMode = "redirect";
+        // Keep tokens across tabs and browser restarts (the default, sessionStorage, forces a fresh sign-in each time).
+        options.ProviderOptions.Cache.CacheLocation = "localStorage";
     });
     builder.Services.AddSingleton(new ApiAuthConfig(apiBase, auth.ApiScope!));
     builder.Services.AddTransient<ApiAuthorizationMessageHandler>();
