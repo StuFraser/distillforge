@@ -90,25 +90,7 @@ public sealed partial class TrelloTarget(
     }
 
     /// <summary>Card descriptions are Markdown.</summary>
-    public static string BuildDescription(ExportItem item)
-    {
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(item.Summary)) parts.Add(Collapse(item.Summary));
-
-        var meta = new List<string>();
-        if (!string.IsNullOrWhiteSpace(item.Owner)) meta.Add("**Owner:** " + Collapse(item.Owner));
-        if (!string.IsNullOrWhiteSpace(item.Due)) meta.Add("**Due:** " + Collapse(item.Due));
-        if (!string.IsNullOrWhiteSpace(item.CategoryName)) meta.Add("**Category:** " + Collapse(item.CategoryName));
-        if (meta.Count > 0) parts.Add(string.Join("  ·  ", meta));
-
-        if (!string.IsNullOrWhiteSpace(item.SourceQuote))
-        {
-            var quote = "> “" + Clip(Collapse(item.SourceQuote), AzureDevOpsTarget.MaxQuote) + "”";
-            parts.Add(quote);
-        }
-        parts.Add("---\n_" + Collapse(item.Provenance()) + "_");
-        return string.Join("\n\n", parts);
-    }
+    public static string BuildDescription(ExportItem item) => PushText.Markdown(item);
 
     public static Dictionary<string, string> ToSecrets(TrelloTokens t) => new()
     {

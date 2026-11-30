@@ -29,6 +29,12 @@ public sealed record TrelloConnectInfoDto(bool Configured, string? ClientId);
 /// </summary>
 public sealed record TrelloConnectRequest(string Name, string Code, string CodeVerifier, string RedirectUri, Guid? IntegrationId = null);
 
+/// <summary>Whether this server is set up for "Connect with Microsoft" (Planner) and its Entra application (client) id, which is public by design.</summary>
+public sealed record PlannerConnectInfoDto(bool Configured, string? ClientId);
+
+/// <summary>Completes "Connect with Microsoft": same shape as <see cref="TrelloConnectRequest"/>. Set <see cref="IntegrationId"/> to reconnect an existing connection.</summary>
+public sealed record PlannerConnectRequest(string Name, string Code, string CodeVerifier, string RedirectUri, Guid? IntegrationId = null);
+
 public static class IntegrationValidation
 {
     public const int MaxName = 100, MaxValue = 500, MaxSecret = 2000;

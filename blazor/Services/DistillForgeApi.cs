@@ -119,6 +119,12 @@ public sealed class DistillForgeApi(HttpClient http)
     public async Task<TrelloConnectInfoDto> GetTrelloConnectInfoAsync(CancellationToken ct = default) =>
         await Send<TrelloConnectInfoDto>(() => http.GetAsync("integrations/trello/connect-info", ct), ct) ?? new(false, null);
 
+    public async Task<PlannerConnectInfoDto> GetPlannerConnectInfoAsync(CancellationToken ct = default) =>
+        await Send<PlannerConnectInfoDto>(() => http.GetAsync("integrations/planner/connect-info", ct), ct) ?? new(false, null);
+
+    public async Task<IntegrationDto> ConnectPlannerAsync(PlannerConnectRequest r, CancellationToken ct = default) =>
+        (await Send<IntegrationDto>(() => http.PostAsJsonAsync("integrations/planner/connect", r, ct), ct))!;
+
     public async Task<IntegrationDto> ConnectTrelloAsync(TrelloConnectRequest r, CancellationToken ct = default) =>
         (await Send<IntegrationDto>(() => http.PostAsJsonAsync("integrations/trello/connect", r, ct), ct))!;
 

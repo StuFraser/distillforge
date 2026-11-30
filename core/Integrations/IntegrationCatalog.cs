@@ -7,6 +7,7 @@ public enum IntegrationPlatform
     Trello,
     AzureDevOps,
     Jira,
+    Planner,
 }
 
 public enum FieldKind
@@ -35,13 +36,15 @@ public sealed record FieldDef(
 }
 
 /// <param name="UsesOAuth">Connected by approving access in a pop-up rather than filling in fields; the server stores the resulting tokens.</param>
+/// <param name="Hidden">Built but not offered when adding a connection (not ready to test or support). Existing connections still show and work.</param>
 public sealed record PlatformDef(
     IntegrationPlatform Platform,
     string Name,
     string Description,
     IReadOnlyList<FieldDef> Fields,
     string? HelpUrl = null,
-    bool UsesOAuth = false);
+    bool UsesOAuth = false,
+    bool Hidden = false);
 
 /// <summary>
 /// What each platform needs from the user. The Blazor form is generated from this and the API validates against it, so
@@ -74,12 +77,16 @@ public static class IntegrationCatalog
 
         new(IntegrationPlatform.Jira, "Jira", "Create an issue in a project for each note (Jira Cloud).",
         [
-            new("siteUrl", "Site URL", FieldKind.Url, Placeholder: "https://your-site.atlassian.net"),
+            new("siteUrl", "Site URL", FieldKind.Url, Placeholder: "https://your-site.atlassian.net",
+                Help: "Jira Cloud only (your-site.atlassian.net).", AllowedHosts: [".atlassian.net", ".jira.com"]),
             new("email", "Account email", Help: "The Atlassian account the API token belongs to."),
             new("apiToken", "API token", FieldKind.Secret),
             new("projectKey", "Project key", Placeholder: "ABC"),
             new("issueType", "Issue type", Default: "Task", Help: "Name of an issue type in the project, e.g. Task, Bug, Story."),
         ], "https://id.atlassian.com/manage-profile/security/api-tokens"),
+
+        new(IntegrationPlatform.Planner, "Microsoft Planner", "Create a task in a plan for each note. The plan and bucket are chosen each time you push. Work or school accounts only.",
+            [], UsesOAuth: true, Hidden: true),   // hidden until it has been tested against a real tenant
     ];
 
     public static FieldDef? Field(IntegrationPlatform platform, string key) => Get(platform).Fields.FirstOrDefault(f => f.Key == key);

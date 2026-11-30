@@ -52,6 +52,11 @@ builder.Services.Configure<TrelloOptions>(builder.Configuration.GetSection(Trell
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TrelloOAuthClient>();
 builder.Services.AddSingleton<IExportTarget, TrelloTarget>();
+builder.Services.AddSingleton<IExportTarget, GitHubTarget>();
+builder.Services.AddSingleton<IExportTarget, JiraTarget>();
+builder.Services.Configure<PlannerOptions>(builder.Configuration.GetSection(PlannerOptions.Section));
+builder.Services.AddSingleton<PlannerOAuthClient>();
+builder.Services.AddSingleton<IExportTarget, PlannerTarget>();
 builder.Services.AddScoped<AiConfigResolver>();
 builder.Services.AddSingleton<ActionExtractorFactory>();
 

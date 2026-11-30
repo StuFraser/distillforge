@@ -10,12 +10,22 @@
         <a href="help#how">How extraction works</a>
         <a href="help#notes">Working with notes</a>
         <a href="help#addnotes">Adding, editing and deleting notes</a>
+        <a class="sub" href="help#addnotes-rightclick">Right-click a note</a>
+        <a class="sub" href="help#addnotes-two-ways">Add a note: two ways</a>
         <a href="help#duplicates">Duplicates and merging</a>
         <a href="help#categories">Categories</a>
-        <a href="help#share">Sharing notes by email</a>
+        <a href="help#export">Exports</a>
+        <a class="sub" href="help#export-files">Files: Markdown, CSV, Excel</a>
+        <a class="sub" href="help#export-email">Email</a>
+        <a href="help#push">Pushing to other tools</a>
         <a href="help#workspaces">Workspaces</a>
         <a href="help#ai">Setting up AI</a>
+        <a class="sub" href="help#ai-providers">Providers</a>
+        <a class="sub" href="help#ai-models">Models</a>
         <a href="help#tuning">Getting better results</a>
+        <a class="sub" href="help#tuning-windows">More windows, more notes</a>
+        <a class="sub" href="help#tuning-context">Context window and output</a>
+        <a class="sub" href="help#tuning-try">Try it yourself</a>
         <a href="help#trouble">Troubleshooting</a>
         <a href="help#privacy">Your data</a>
     </nav>
@@ -85,14 +95,14 @@
             <h2>Adding, editing and deleting notes</h2>
             <p>You aren't limited to what the AI found. You can add your own notes, change any note, or remove ones you don't want.</p>
 
-            <h3>Right-click a note</h3>
+            <h3 id="addnotes-rightclick">Right-click a note</h3>
             <ul>
                 <li><strong>Edit</strong> opens the same details window as <strong>⤢</strong> (<em>View details</em>, read-only, in an archived workspace).</li>
                 <li><strong>Delete</strong> asks you to confirm, then removes the note and its evidence links. It can't be undone.
                     If other notes were merged into it, they are not deleted: they reappear as separate notes, and the confirmation tells you how many.</li>
             </ul>
 
-            <h3>Add a note: two ways</h3>
+            <h3 id="addnotes-two-ways">Add a note: two ways</h3>
             <ol>
                 <li><strong>Right-click empty space in a notes panel</strong> (the Uncategorised panel, or the category panel) and choose <strong>Add action item</strong>.
                     Fill in the details and click <strong>Add</strong>. A note added in the category panel goes into the category that's showing; one added in the Uncategorised panel stays uncategorised.</li>
@@ -147,25 +157,64 @@
                 and so are notes you added yourself.</p>
         </section>
 
-        <section id="share">
-            <h2>Sharing notes by email</h2>
+        <section id="export">
+            <h2>Exports</h2>
             <p>
-                Use <strong>✉ Share</strong> in the Uncategorised header, or <strong>⇩ Export → Email…</strong> beside a category's tabs, to turn notes into an email.
-                It works in archived workspaces too.
+                Use the <strong>⇩ Export</strong> button beside a category's tabs to take that category's notes out of DistillForge. The menu offers
+                <strong>Email…</strong>, <strong>Markdown (.md)</strong>, <strong>CSV (.csv)</strong> and <strong>Excel (.xlsx)</strong>. The button is greyed out when the category has no notes.
+                Exports work in archived workspaces too. To send notes straight into another tool instead, see <a href="help#push">Pushing to other tools</a>.
             </p>
+
+            <h3 id="export-files">Files: Markdown, CSV and Excel</h3>
             <p>
-                The same <strong>⇩ Export</strong> menu also saves a category as a file: <strong>Markdown (.md)</strong>, <strong>CSV (.csv)</strong> or <strong>Excel (.xlsx)</strong>.
-                Files are built in your browser and saved to your downloads; nothing is uploaded. They include each note's reference, title, summary, owner, due date and source quote(s),
-                in board order, without notes that were merged into another.
+                Choosing a file format saves it straight to your downloads folder, named <em>Workspace - Category</em> (for example <code>Sync Outage Postmortem - Follow ups.xlsx</code>).
+                Files are built in your browser: <strong>nothing is uploaded</strong>, and there are no options to set.
+            </p>
+            <ul>
+                <li><strong>Markdown (.md)</strong> is a readable document: a heading per note with its reference code, then owner and due date, the summary, and the source quote(s) as quotations. Good for pasting into a wiki, a pull request or your notes app.</li>
+                <li><strong>CSV (.csv)</strong> is a plain table you can open in any spreadsheet or import elsewhere. Excel opens it with accents and curly quotes intact.</li>
+                <li><strong>Excel (.xlsx)</strong> is the same table as a ready-to-use workbook: one sheet named after the category, a bold header row that stays in view as you scroll, wrapped text and sensible column widths.</li>
+            </ul>
+            <p>
+                CSV and Excel have one row per note with the columns <em>Ref</em> (the note's <code>N-…</code> code), <em>Title</em>, <em>Summary</em>, <em>Owner</em>, <em>Due</em>, <em>Source quote</em> (every passage, separated by a blank line),
+                <em>Category</em> and <em>Workspace</em>. Notes are in board order, and notes that were merged into another note are left out.
+            </p>
+            <p class="note-callout">In a CSV file, text that begins with <code>=</code>, <code>+</code>, <code>-</code> or <code>@@</code> gets an apostrophe in front, so a spreadsheet can't mistake it for a formula.
+                You may see that apostrophe if a note's text really does start with one of those characters.</p>
+
+            <h3 id="export-email">Email</h3>
+            <p>
+                Choose <strong>Export → Email…</strong>, or use <strong>✉ Share</strong> in the Uncategorised header, to turn notes into an email.
             </p>
             <ul>
                 <li><strong>What to share:</strong> Uncategorised, any single category, or everything. Untick any notes you want to leave out. Notes that were merged into another note aren't listed separately.</li>
-                <li><strong>Details:</strong> choose whether the email includes each note's owner, due date, summary and source quote.</li>
+                <li><strong>Details:</strong> choose whether the email includes each note's owner, due date, summary and source quote. Each note's reference code follows its title.</li>
                 <li><strong>Open in email app</strong> starts a new message in your default mail program, with the subject and text filled in (and the <em>To</em> address if you entered one). <strong>Nothing is sent from DistillForge</strong>: you review and send it yourself.</li>
                 <li><strong>Copy</strong> puts the whole message on the clipboard, to paste into any email, chat or document.</li>
             </ul>
             <p class="note-callout">Email links have a length limit (about 2,000 characters), so a long list is cut at a whole note and the message says how many were left out. Use <strong>Copy</strong> to get the full list.
                 If nothing opens, your computer may not have a default mail program set up; Copy always works.</p>
+        </section>
+
+        <section id="push">
+            <h2>Pushing notes to other tools</h2>
+            <p>
+                Use <strong>⤴</strong> beside a category's tabs to create an item in another tool for each note: a GitHub issue, a Jira issue,
+                an Azure DevOps work item or a Trello card. First add a connection with the <strong>🔌</strong> button in the banner.
+            </p>
+            <ul>
+                <li><strong>GitHub:</strong> your repository's owner and name, and a <em>fine-grained personal access token</em> with <em>Issues: read and write</em> on that repository (github.com settings → Developer settings). Issues get the category as a label, plus any default labels you set.</li>
+                <li><strong>Jira Cloud:</strong> your site address (<code>your-site.atlassian.net</code>), the email you sign in with, and an <em>API token</em> from your Atlassian account. The saved project is pre-selected when you push, and you choose the issue type there.</li>
+                <li><strong>Azure DevOps:</strong> your organisation address and a personal access token with <em>Work Items: Read &amp; write</em>.</li>
+                <li><strong>Trello:</strong> choose <em>Connect with Trello</em> and approve access in the pop-up. DistillForge never sees your password. Whoever runs DistillForge must have set it up first (the dialog says if not).</li>
+            </ul>
+            <p>
+                In the push dialog you pick the connection and where each note goes (a Jira project and issue type, a Trello board and list…), untick any notes to leave out,
+                and decide whether to include the source quote. Each item ends with a line saying it was created by DistillForge, with the workspace and note codes so it can be traced back.
+                Notes you've already pushed to the same place are skipped unless you tick <em>push again</em>.
+            </p>
+            <p class="note-callout">Tokens are stored encrypted on the server and never shown again. Deleting a connection removes its token; items already created in the other tool stay where they are.
+                If a connection stops working because a token expired or was revoked, edit it and enter a new token (or choose <em>Reconnect</em>).</p>
         </section>
 
         <section id="workspaces">
@@ -185,14 +234,14 @@
                 DistillForge works with any service that speaks the OpenAI chat-completions API: local servers such as <strong>Ollama</strong> or <strong>LM Studio</strong>,
                 or hosted ones such as <strong>OpenAI</strong> and <strong>OpenRouter</strong>. Click <kbd>⚙</kbd> to manage them.
             </p>
-            <h3>Providers</h3>
+            <h3 id="ai-providers">Providers</h3>
             <ul>
                 <li><strong>Base URL</strong> must include the version path, usually <code>/v1</code> (for example <code>http://localhost:11434/v1</code>).</li>
                 <li><strong>API key</strong>: leave blank for local servers that don't need one. Keys are encrypted on the server and never shown again; use <em>Replace</em> or <em>Remove</em> to change one.</li>
                 <li><strong>Test connection</strong> checks the URL and key and lists the models the server offers.</li>
                 <li>Presets fill in the URL for common services.</li>
             </ul>
-            <h3>Models</h3>
+            <h3 id="ai-models">Models</h3>
             <p>A provider can have several models. For each one you set:</p>
             <ul>
                 <li><strong>Model ID</strong>: pick from the list or type it exactly as the service names it (for example <code>llama3.1:8b</code>).</li>
@@ -213,7 +262,7 @@
             </p>
             <p class="formula">Space for document text in each window ≈ (context window − reserved output) × 90%, less the instructions sent with it.</p>
 
-            <h3>More windows means more notes, not always better notes</h3>
+            <h3 id="tuning-windows">More windows means more notes, not always better notes</h3>
             <p>
                 A model tends to return a limited number of items per answer, however long the text. Giving it a long document in one go can mean it picks out only the most
                 prominent points. Splitting the same document into more, smaller windows gives it a closer read of each part, and usually surfaces more of the quieter commitments.
@@ -233,7 +282,7 @@
                 </tbody>
             </table>
 
-            <h3>Setting the context window and reserved output</h3>
+            <h3 id="tuning-context">Setting the context window and reserved output</h3>
             <p>Both numbers need to describe what the server <em>really</em> runs the model with. Getting them wrong in either direction causes problems:</p>
             <table class="help-table">
                 <thead><tr><th></th><th>Set too high</th><th>Set too low</th></tr></thead>
@@ -260,7 +309,7 @@
                 <li>If a run's warnings say <em>"Prompt tokens reported … are far below the estimate"</em>, treat that run's results as unreliable: the server cut the input. Fix the server setting (or lower the app's context window to match) and re-extract.</li>
             </ul>
 
-            <h3>Try it yourself</h3>
+            <h3 id="tuning-try">Try it yourself</h3>
             <ol>
                 <li>Extract with your model's normal settings and note how many notes you get.</li>
                 <li>Open <kbd>⚙</kbd>, edit the model, and lower the context window (a good first experiment for a local 8B model is <strong>4096</strong> with <strong>2048</strong> reserved).</li>
@@ -317,7 +366,7 @@
             <h2>Your data</h2>
             <ul>
                 <li>The text you add is sent to the AI provider <em>you</em> configure for extraction. If that's a hosted service, your text leaves your network; use a local model for sensitive documents.</li>
-                <li>Sharing by email only builds a message on your own computer: it goes through your mail program, not through DistillForge's servers. What you send is up to you.</li>
+                <li>Exports (email, Markdown, CSV and Excel) are built on your own computer: email goes through your mail program and files go to your downloads folder, never through DistillForge's servers. What you send is up to you.</li>
                 <li>Documents, notes and categories are stored in the DistillForge database. API keys are stored encrypted and are never sent back to the browser.</li>
             </ul>
         </section>

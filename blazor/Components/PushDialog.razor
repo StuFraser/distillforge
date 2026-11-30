@@ -17,7 +17,7 @@
         else if (_connections.Count == 0)
         {
             <p class="empty-hint">
-                No connection to push to yet. Add an Azure DevOps or Trello connection with the 🔌 button in the banner, then come back.
+                No connection to push to yet. Add a GitHub, Jira, Azure DevOps or Trello connection with the 🔌 button in the banner, then come back.
             </p>
             <div class="dialog-actions"><button type="button" class="primary" @onclick="Close">Close</button></div>
         }
@@ -118,7 +118,7 @@
                 <label class="check"><input type="checkbox" @bind="_repush" disabled="@_busy" /> Push again even if already pushed (creates duplicates)</label>
             }
             <p class="muted small">
-                Owner and due date go into the description. The category name is added as a tag in Azure DevOps and in the description in Trello.
+                Owner and due date go into the description. The category name is added as a tag in Azure DevOps, a label in GitHub, and to the description in Jira and Trello.
             </p>
 
             <div class="dialog-actions">

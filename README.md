@@ -250,7 +250,35 @@ Notes:
   `UPDATE "AppUsers" SET "Tier" = 'Full' WHERE "DisplayName" = '…';`. Per-tier limits are not enforced yet.
 - **Sign-up is open:** anyone who finds the site can create an account, so per-user caps matter.
 
-### 5. Run
+### 5. Push to other tools (optional)
+
+Notes can be pushed from a category (the ⤴ button) to GitHub, Jira, Azure DevOps and Trello
+(Microsoft Planner is built too, but hidden until it has been tested). Each user adds their own connections with the 🔌 button; tokens are encrypted on
+the server (`Encryption__Key`) and never shown again. A note pushed once is skipped next time
+unless you choose to push it again. What each one needs:
+
+| Platform | Connection | Server config |
+| --- | --- | --- |
+| **GitHub Issues** | owner, repository and a fine-grained personal access token with *Issues: read and write* on that repository. Each note becomes an issue labelled with its category. github.com only. | none |
+| **Jira Cloud** | site URL (`*.atlassian.net`), account email, an [API token](https://id.atlassian.com/manage-profile/security/api-tokens) and a default project key. The project and issue type are chosen when you push. | none |
+| **Azure DevOps** | organisation URL and a personal access token (*Work Items: Read & write*). | none |
+| **Trello** | "Connect with Trello" (OAuth 2.0 + PKCE). | `Trello__ClientId`; callback URL `<front end origin>/trello-callback.html` registered on the Power-Up |
+| **Microsoft Planner** (built, currently hidden from the connection picker: `Hidden: true` in `IntegrationCatalog`) | "Connect with Microsoft" (OAuth 2.0 + PKCE) with a **work or school** account (Planner isn't available on personal Microsoft accounts). The plan and bucket are chosen when you push. | `Planner__ClientId` (and `Planner__ClientSecret` for a Web registration) |
+
+**Registering the Planner app** (once per DistillForge installation, in any Entra tenant):
+
+1. Entra admin centre → App registrations → New. Supported account types: **Accounts in any
+   organizational directory (multitenant)**.
+2. Add the redirect URI `<front end origin>/trello-callback.html` (e.g. `http://localhost:5189/trello-callback.html`;
+   the page's name is historical, it serves every provider). Register it under **Mobile and desktop
+   applications** (a public client, no secret) or under **Web** with a client secret in
+   `Planner__ClientSecret`. **Don't use *Single-page application*:** Microsoft only lets a browser
+   redeem codes for that type, and DistillForge redeems them on the server.
+3. API permissions → Microsoft Graph → delegated **Tasks.ReadWrite** (users can consent themselves;
+   some organisations require admin consent). `offline_access` is requested automatically.
+4. Set `Planner__ClientId` to the application (client) ID.
+
+### 6. Run
 
 ```bash
 npx azurite                    # if not using docker compose
@@ -318,8 +346,9 @@ when tuning prompts and checking how faithfully quotes are copied.
    per-tier usage limits still to do
 6. Export per category: ✅ **email** (preview, then open in your mail program or copy; no credentials),
    ✅ **Markdown, CSV and Excel files** (built in the browser).
-   Next: GitHub Issues, then DevOps, Jira and others, behind one shared interface. These need saved
-   credentials, so they follow Entra ID
+   ✅ **Push** to GitHub Issues, Jira, Azure DevOps, Trello and Microsoft Planner, behind one shared
+   interface (`IExportTarget`). Still to do: a test-connection button, GitHub OAuth instead of tokens, and
+   targets for Linear, Asana and others
 7. Deployment: Azure Functions + Azure Database for PostgreSQL; front end on GitHub
    Pages or Azure Static Web Apps. Note Azure's Consumption plan caps `functionTimeout`
    at 10 minutes, so very long runs may need one queue message per window

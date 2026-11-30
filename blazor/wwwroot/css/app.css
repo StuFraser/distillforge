@@ -315,10 +315,11 @@ a.icon-button { display: inline-flex; align-items: center; justify-content: cent
 .help-toc { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; padding-top: 8px; }
 .help-toc a { color: var(--muted); text-decoration: none; padding: 3px 0; }
 .help-toc a:hover { color: var(--accent); }
+.help-toc a.sub { padding: 1px 0 1px 14px; font-size: 0.85rem; }
 .help-body { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 8px 32px 32px; line-height: 1.55; font-size: 0.95rem; }
 .help-body h1 { font-size: 1.6rem; letter-spacing: -0.02em; }
 .help-body h2 { font-size: 1.2rem; margin: 32px 0 8px; padding-top: 8px; border-top: 1px solid var(--border); scroll-margin-top: 8px; }
-.help-body h3 { font-size: 1rem; margin: 18px 0 6px; }
+.help-body h3 { font-size: 1rem; margin: 18px 0 6px; scroll-margin-top: 8px; }
 .help-body .lead { font-size: 1.05rem; color: #374151; }
 .help-body ul, .help-body ol { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
 .help-body code, .help-body kbd { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 0.85em; }
@@ -329,7 +330,7 @@ a.icon-button { display: inline-flex; align-items: center; justify-content: cent
 .help-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; margin: 8px 0 12px; }
 .help-table th, .help-table td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; vertical-align: top; }
 .help-table thead th { background: var(--bg); }
-@media (max-width: 800px) { .help-page { grid-template-columns: 1fr; } .help-toc { position: static; flex-direction: row; flex-wrap: wrap; gap: 10px; } .help-body { padding: 8px 18px 24px; } }
+@media (max-width: 800px) { .help-page { grid-template-columns: 1fr; } .help-toc { position: static; flex-direction: row; flex-wrap: wrap; gap: 10px; } .help-toc a.sub { display: none; } .help-body { padding: 8px 18px 24px; } }
 
 /* Merging and possible duplicates */
 .dup-flag { color: #b54708; margin-right: 4px; }
