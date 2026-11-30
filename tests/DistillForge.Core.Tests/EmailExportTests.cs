@@ -25,6 +25,10 @@ public class EmailExportTests
     }
 
     [Fact]
+    public void A_notes_code_follows_its_title_so_it_can_be_found_again() =>
+        Assert.Equal("2. Ring Sam  [N-E9A0E7]", EmailExport.FormatNote(2, Note("Ring Sam") with { Code = "N-E9A0E7" }, All));
+
+    [Fact]
     public void Missing_details_are_left_out_rather_than_shown_empty() =>
         Assert.Equal("3. Just a title", EmailExport.FormatNote(3, Note("Just a title", owner: " ", due: ""), All));
 

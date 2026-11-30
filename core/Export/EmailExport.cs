@@ -47,6 +47,7 @@ public static class EmailExport
         const string indent = "   ";
         var sb = new StringBuilder();
         sb.Append(number).Append(". ").Append(Collapse(note.Title));
+        if (!string.IsNullOrWhiteSpace(note.Code)) sb.Append("  [").Append(note.Code.Trim()).Append(']');
 
         var meta = new List<string>();
         if (options.Owner && !string.IsNullOrWhiteSpace(note.Owner)) meta.Add("Owner: " + Collapse(note.Owner));

@@ -38,6 +38,8 @@ things that need doing.
   choose the notes and details, then open it in your mail program or copy it. Nothing is sent from
   DistillForge, so it needs no credentials. Very long lists are cut at a whole note (mail links are
   length-limited); Copy always gets the full text.
+- **Export to a file.** The ⇩ Export menu beside a category's tabs saves it as Markdown, CSV or Excel
+  (.xlsx), built in the browser with no upload. Email is in the same menu.
 - **Choose the model** for each extraction from the providers you've configured.
 - **Archive** workspaces (read-only) and keep several documents side by side.
 
@@ -314,7 +316,8 @@ when tuning prompts and checking how faithfully quotes are copied.
 5. Sign-in (Entra External ID, open sign-up), per-user data and AI provider settings: 🚧 sign-in,
    token validation, per-user data and the Lite/Full `Tier` column are done; SSRF guard and the
    per-tier usage limits still to do
-6. Export per category: ✅ **email** (preview, then open in your mail program or copy; no credentials).
+6. Export per category: ✅ **email** (preview, then open in your mail program or copy; no credentials),
+   ✅ **Markdown, CSV and Excel files** (built in the browser).
    Next: GitHub Issues, then DevOps, Jira and others, behind one shared interface. These need saved
    credentials, so they follow Entra ID
 7. Deployment: Azure Functions + Azure Database for PostgreSQL; front end on GitHub

@@ -153,3 +153,22 @@ window.distillforge.watchFileDrop = function (element) {
     element.removeEventListener('drop', drop);
   } };
 };
+
+// Saves bytes as a file through a temporary link (the browser's normal download). `bytes` arrives as a Uint8Array from .NET.
+window.distillforge.downloadFile = function (fileName, contentType, bytes) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: contentType }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+};
+
+// Where an element sits in the viewport, as [right, bottom, viewport width]; used to anchor a fixed-position menu under its button.
+window.distillforge.anchorOf = function (el) {
+  if (!el) return [0, 0, window.innerWidth];
+  const r = el.getBoundingClientRect();
+  return [r.right, r.bottom, window.innerWidth];
+};
