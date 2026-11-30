@@ -252,7 +252,7 @@ Notes:
 
 ### 5. Push to other tools (optional)
 
-Notes can be pushed from a category (the ⤴ button) to GitHub, Jira, Azure DevOps and Trello
+Notes can be pushed from a category (the ⤴ button) to GitHub, Jira, Azure DevOps, Trello or a custom webhook
 (Microsoft Planner is built too, but hidden until it has been tested). Each user adds their own connections with the 🔌 button; tokens are encrypted on
 the server (`Encryption__Key`) and never shown again. A note pushed once is skipped next time
 unless you choose to push it again. What each one needs:
@@ -264,6 +264,9 @@ unless you choose to push it again. What each one needs:
 | **Azure DevOps** | organisation URL and a personal access token (*Work Items: Read & write*). | none |
 | **Trello** | "Connect with Trello" (OAuth 2.0 + PKCE). | `Trello__ClientId`; callback URL `<front end origin>/trello-callback.html` registered on the Power-Up |
 | **Microsoft Planner** (built, currently hidden from the connection picker: `Hidden: true` in `IntegrationCatalog`) | "Connect with Microsoft" (OAuth 2.0 + PKCE) with a **work or school** account (Planner isn't available on personal Microsoft accounts). The plan and bucket are chosen when you push. | `Planner__ClientId` (and `Planner__ClientSecret` for a Web registration) |
+| **Webhook** | Public HTTPS endpoint and random signing secret (at least 32 characters). Each selected note is sent as a versioned JSON event with HMAC-SHA256 signature headers. Private/local network addresses and redirects are blocked. | none |
+
+Webhook requests are one `POST` per note. The JSON envelope has `id`, `type` (`action_item.exported`), `version` (`1`), `created_at`, and `data` containing `workspace` and `action_item`. `source_quote` is `null` unless **Include the source quote** is selected. Headers are `X-DistillForge-Event`, `X-DistillForge-Delivery`, `Idempotency-Key`, `X-DistillForge-Timestamp` (Unix seconds), and `X-DistillForge-Signature`. The signature is `v1=` plus lowercase hex HMAC-SHA256 of the UTF-8 signing secret over `<timestamp>.<exact request body bytes>`. Receivers should compare signatures in constant time, reject timestamps outside their replay window (for example, five minutes), and deduplicate by delivery ID. A 2xx response marks that note delivered; other responses are reported as failures. Delivery is manual and at-most-once per push attempt; automatic retries and event subscriptions are not included.
 
 **Registering the Planner app** (once per DistillForge installation, in any Entra tenant):
 

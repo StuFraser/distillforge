@@ -18,6 +18,7 @@
         <a class="sub" href="help#export-files">Files: Markdown, CSV, Excel</a>
         <a class="sub" href="help#export-email">Email</a>
         <a href="help#push">Pushing to other tools</a>
+        <a class="sub" href="help#push-webhook">Webhook</a>
         <a href="help#workspaces">Workspaces</a>
         <a href="help#ai">Setting up AI</a>
         <a class="sub" href="help#ai-providers">Providers</a>
@@ -200,7 +201,7 @@
             <h2>Pushing notes to other tools</h2>
             <p>
                 Use <strong>⤴</strong> beside a category's tabs to create an item in another tool for each note: a GitHub issue, a Jira issue,
-                an Azure DevOps work item or a Trello card. First add a connection with the <strong>🔌</strong> button in the banner.
+                an Azure DevOps work item, a Trello card or a signed webhook event. First add a connection with the <strong>🔌</strong> button in the banner.
             </p>
             <ul>
                 <li><strong>GitHub:</strong> your repository's owner and name, and a <em>fine-grained personal access token</em> with <em>Issues: read and write</em> on that repository (github.com settings → Developer settings). Issues get the category as a label, plus any default labels you set.</li>
@@ -215,6 +216,29 @@
             </p>
             <p class="note-callout">Tokens are stored encrypted on the server and never shown again. Deleting a connection removes its token; items already created in the other tool stay where they are.
                 If a connection stops working because a token expired or was revoked, edit it and enter a new token (or choose <em>Reconnect</em>).</p>
+
+            <h3 id="push-webhook">Webhook</h3>
+            <p>
+                A webhook sends each selected note in its own HTTPS <code>POST</code>. Add a connection with the public endpoint URL and a random signing secret of at least 32 characters.
+                DistillForge blocks private and local network addresses and does not follow redirects. The signing secret is encrypted on the server and is never sent in the request or shown again.
+            </p>
+            <p>The JSON body is a versioned event. It has an <code>id</code>, <code>type</code> (<code>action_item.exported</code>), <code>version</code> (<code>1</code>), <code>created_at</code>, and <code>data</code> with:</p>
+            <ul>
+                <li><code>workspace</code>: its short code, title and creation time.</li>
+                <li><code>action_item</code>: its short code, title, summary, owner, due date and category. <code>source_quote</code> is present only when you select <em>Include the source quote</em>; otherwise it is <code>null</code>.</li>
+            </ul>
+            <p>Each request includes these headers:</p>
+            <ul>
+                <li><code>X-DistillForge-Event</code>: <code>action_item.exported</code>.</li>
+                <li><code>X-DistillForge-Delivery</code> and <code>Idempotency-Key</code>: the same unique delivery ID as the body’s <code>id</code>.</li>
+                <li><code>X-DistillForge-Timestamp</code>: Unix time in seconds.</li>
+                <li><code>X-DistillForge-Signature</code>: <code>v1=</code> followed by the lowercase hexadecimal HMAC-SHA256 signature.</li>
+            </ul>
+            <p>
+                To verify the signature, calculate HMAC-SHA256 with your signing secret over the timestamp, a period, then the exact raw request body bytes:
+                <code>&lt;timestamp&gt;.&lt;raw body&gt;</code>. Compare the result in constant time. Reject old timestamps (a five-minute window is a reasonable starting point) and remember delivery IDs to prevent replay.
+                Return any 2xx response to mark delivery successful. DistillForge does not retry automatically; if delivery fails, select the note and push again.
+            </p>
         </section>
 
         <section id="workspaces">

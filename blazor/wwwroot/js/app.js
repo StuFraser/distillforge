@@ -23,6 +23,13 @@ window.distillforge.copyText = async function (text) {
   return ok;
 };
 
+// Generates 256 bits of entropy for a webhook signing secret. Web Crypto is available on localhost and HTTPS origins.
+window.distillforge.generateWebhookSecret = function () {
+  const bytes = new Uint8Array(32);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+};
+
 // Opens Trello's approval page in a pop-up and reports what trello-callback.html sends back, by window.opener message or by
 // BroadcastChannel (same origin only). Calls OnTrelloResult(code, state, error, reason): a code and state on success; an error
 // when Trello refused; or a reason of 'blocked' (pop-up blocker), 'invalid' or 'timeout'. The caller checks `state`.

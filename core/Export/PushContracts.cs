@@ -59,5 +59,5 @@ public static class PushSupport
 
     /// <summary>Platforms that have a push implementation. The rest can be connected but not pushed to yet.</summary>
     public static bool IsSupported(IntegrationPlatform p) => p is IntegrationPlatform.AzureDevOps or IntegrationPlatform.Trello or IntegrationPlatform.GitHub
-        or IntegrationPlatform.Jira or IntegrationPlatform.Planner;
+        or IntegrationPlatform.Jira or IntegrationPlatform.Planner or IntegrationPlatform.Webhook;
 }

@@ -62,6 +62,7 @@ public static class IntegrationValidation
                 var cleared = raw is not null && v!.Length == 0;
                 if (f.Required && !stays && (raw is null || cleared)) return $"{f.Label} is required.";
                 if (v is { Length: > MaxSecret }) return $"{f.Label} is too long.";
+                if (!string.IsNullOrEmpty(v) && v.Length < f.MinimumLength) return $"{f.Label} must be at least {f.MinimumLength} characters.";
                 continue;
             }
 
@@ -102,5 +103,6 @@ public static class IntegrationValidation
 
     private static string? UrlError(string v) =>
         Uri.TryCreate(v, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && string.IsNullOrEmpty(u.Query) && string.IsNullOrEmpty(u.Fragment)
-            ? null : "must be an https:// URL with no query string.";
+            && string.IsNullOrEmpty(u.UserInfo)
+            ? null : "must be an https:// URL with no user information, query string or fragment.";
 }

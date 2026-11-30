@@ -8,6 +8,7 @@ public enum IntegrationPlatform
     AzureDevOps,
     Jira,
     Planner,
+    Webhook,
 }
 
 public enum FieldKind
@@ -30,7 +31,8 @@ public sealed record FieldDef(
     string? Help = null,
     string? Placeholder = null,
     string? Default = null,
-    IReadOnlyList<string>? AllowedHosts = null)
+    IReadOnlyList<string>? AllowedHosts = null,
+    int MinimumLength = 0)
 {
     public bool IsSecret => Kind == FieldKind.Secret;
 }
@@ -87,6 +89,12 @@ public static class IntegrationCatalog
 
         new(IntegrationPlatform.Planner, "Microsoft Planner", "Create a task in a plan for each note. The plan and bucket are chosen each time you push. Work or school accounts only.",
             [], UsesOAuth: true, Hidden: true),   // hidden until it has been tested against a real tenant
+
+        new(IntegrationPlatform.Webhook, "Webhook", "Send each selected action item as signed JSON to an HTTPS endpoint.",
+        [
+            new("url", "Endpoint URL", FieldKind.Url, Placeholder: "https://example.com/distillforge", Help: "HTTPS only. The endpoint must be publicly reachable; local and private network addresses are blocked."),
+            new("signingSecret", "Signing secret", FieldKind.Secret, Help: "Use a random secret of at least 32 characters. DistillForge signs every request with HMAC-SHA256.", MinimumLength: 32),
+        ]),
     ];
 
     public static FieldDef? Field(IntegrationPlatform platform, string key) => Get(platform).Fields.FirstOrDefault(f => f.Key == key);

@@ -93,6 +93,14 @@
                                value="@Value(f)" @oninput="e => SetValue(f, e.Value)"
                                placeholder="@(f.Placeholder ?? f.Default)" />
                     }
+                    @if (_def?.Platform == IntegrationPlatform.Webhook && f.Key == "signingSecret")
+                    {
+                        <div class="dialog-row">
+                            <button type="button" class="secondary" @onclick="() => GenerateWebhookSecret(f)" disabled="@_busy">Generate</button>
+                            <button type="button" class="secondary" @onclick="() => CopyWebhookSecret(f)" disabled="@(_busy || string.IsNullOrEmpty(Value(f)))">@(_secretCopied ? "Copied ✓" : "Copy to clipboard")</button>
+                        </div>
+                        <span class="muted small">Copy and save this value somewhere safe before saving the connection. DistillForge cannot show it again; you can replace it with a new one.</span>
+                    }
                     @if (f.Help is not null) { <span class="muted small">@f.Help</span> }
                 </div>;
 
@@ -155,6 +163,7 @@
     private readonly Dictionary<string, string> _values = [];
     private readonly HashSet<string> _replace = [];     // stored secrets the user chose to overwrite
     private readonly HashSet<string> _clear = [];       // stored optional secrets the user chose to remove
+    private bool _secretCopied;
 
     // Trello "Connect": the PKCE verifier and state live only here, for the one sign-in in progress.
     private TrelloConnectInfoDto _trello = new(false, null);
@@ -197,13 +206,37 @@
         _editing = existing;
         _name = existing?.Name ?? "";
         _values.Clear(); _replace.Clear(); _clear.Clear();
+        _secretCopied = false;
         _connecting = false;
         foreach (var f in def.Fields.Where(f => !f.IsSecret))
             _values[f.Key] = existing is not null ? existing.Settings.GetValueOrDefault(f.Key, "") : f.Default ?? "";
         _view = View.Form;
     }
 
-    private void SetValue(FieldDef f, object? v) => _values[f.Key] = v?.ToString() ?? string.Empty;
+    private void SetValue(FieldDef f, object? v)
+    {
+        _values[f.Key] = v?.ToString() ?? string.Empty;
+        if (f.Key == "signingSecret") _secretCopied = false;
+    }
+
+    private async Task GenerateWebhookSecret(FieldDef f)
+    {
+        _error = null;
+        _values[f.Key] = await JS.InvokeAsync<string>("distillforge.generateWebhookSecret");
+        _secretCopied = false;
+    }
+
+    private async Task CopyWebhookSecret(FieldDef f)
+    {
+        _error = null;
+        if (string.IsNullOrEmpty(Value(f))) return;
+        try
+        {
+            _secretCopied = await JS.InvokeAsync<bool>("distillforge.copyText", Value(f));
+            if (!_secretCopied) _error = "Couldn't copy the signing secret. Select it and copy it manually.";
+        }
+        catch (JSException) { _error = "Couldn't copy the signing secret. Select it and copy it manually."; }
+    }
 
     private static string FieldId(FieldDef f) => $"int-f-{f.Key}";
 

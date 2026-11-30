@@ -1,7 +1,11 @@
+@{
+    var item = Item;
+}
+
 <div class="dialog-backdrop" @onclick="BackdropClick">
     <div class="dialog item-dialog" role="dialog" aria-modal="true" aria-labelledby="item-title" @onclick:stopPropagation="true">
         <h2 id="item-title">@(IsNew ? "New action item" : ReadOnly ? "Action item (read-only)" : "Action item")
-            @if (!IsNew && !string.IsNullOrEmpty(Item?.Code)) { <span class="code-chip" title="Short code. Type it in the Go to box to find this note again.">@Item.Code</span> }
+            @if (!IsNew && !string.IsNullOrEmpty(item.Code)) { <span class="code-chip" title="Short code. Type it in the Go to box to find this note again.">@item.Code</span> }
         </h2>
 
         @if (Error is not null)
@@ -57,9 +61,9 @@
                         {
                             <div class="dup-actions">
                                 <button type="button" class="secondary" disabled="@(IsDirty || Busy)" title="@MergeTip"
-                                        @onclick="() => OnMerge.InvokeAsync((o.Id, Item.Id))">Merge it into this note</button>
+                                        @onclick="() => OnMerge.InvokeAsync((o.Id, item.Id))">Merge it into this note</button>
                                 <button type="button" class="secondary" disabled="@(IsDirty || Busy)" title="@MergeTip"
-                                        @onclick="() => OnMerge.InvokeAsync((Item.Id, o.Id))">Merge this into it</button>
+                                        @onclick="() => OnMerge.InvokeAsync((item.Id, o.Id))">Merge this into it</button>
                                 <button type="button" class="link" disabled="@Busy" @onclick="() => OnNotDuplicate.InvokeAsync(o.Id)">Not a duplicate</button>
                             </div>
                         }
@@ -101,12 +105,12 @@
             </div>
         }
 
-        @if (Item.Evidence.Count > 0)
+        @if (item.Evidence.Count > 0)
         {
             <details class="evidence">
-                <summary>Source evidence (@Item.Evidence.Count)</summary>
+                <summary>Source evidence (@item.Evidence.Count)</summary>
                 <ul>
-                    @foreach (var e in Item.Evidence)
+                    @foreach (var e in item.Evidence)
                     {
                         <li><span class="chip">@e.SegmentLabel</span> “@e.Quote”</li>
                     }

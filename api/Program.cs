@@ -47,6 +47,8 @@ builder.Services.AddHttpClient();
 // Export targets send saved tokens to user-configured URLs: never follow redirects (a redirect could carry the token elsewhere).
 builder.Services.AddHttpClient(AzureDevOpsTarget.HttpClientName)
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient(WebhookTarget.HttpClientName)
+    .ConfigurePrimaryHttpMessageHandler(() => WebhookTarget.CreateHandler());
 builder.Services.AddSingleton<IExportTarget, AzureDevOpsTarget>();
 builder.Services.Configure<TrelloOptions>(builder.Configuration.GetSection(TrelloOptions.Section));
 builder.Services.AddSingleton(TimeProvider.System);
@@ -57,6 +59,7 @@ builder.Services.AddSingleton<IExportTarget, JiraTarget>();
 builder.Services.Configure<PlannerOptions>(builder.Configuration.GetSection(PlannerOptions.Section));
 builder.Services.AddSingleton<PlannerOAuthClient>();
 builder.Services.AddSingleton<IExportTarget, PlannerTarget>();
+builder.Services.AddSingleton<IExportTarget, WebhookTarget>();
 builder.Services.AddScoped<AiConfigResolver>();
 builder.Services.AddSingleton<ActionExtractorFactory>();
 
