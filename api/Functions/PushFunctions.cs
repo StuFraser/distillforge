@@ -21,7 +21,23 @@ public sealed class PushFunctions(DistillForgeDbContext db, SecretProtector secr
     {
         var resolved = await Resolve(id, ct);
         if (resolved.Error is not null) return resolved.Error;
-        return new OkObjectResult(await resolved.Target!.GetOptionsAsync(resolved.Connection!, req.Query["scope"].ToString(), ct));
+        var options = await resolved.Target!.GetOptionsAsync(resolved.Connection!, req.Query["scope"].ToString(), ct);
+        return new OkObjectResult(options with
+        {
+            Error = resolved.Connection!.RedactSecrets(options.Error),
+            ItemTypes = options.ItemTypes.Select(x => x with
+            {
+                Value = resolved.Connection.RedactSecrets(x.Value) ?? "",
+                Label = resolved.Connection.RedactSecrets(x.Label) ?? "",
+            }).ToList(),
+            Scopes = options.Scopes?.Select(x => x with
+            {
+                Value = resolved.Connection.RedactSecrets(x.Value) ?? "",
+                Label = resolved.Connection.RedactSecrets(x.Label) ?? "",
+            }).ToList(),
+            Scope = resolved.Connection.RedactSecrets(options.Scope),
+            DefaultItemType = resolved.Connection.RedactSecrets(options.DefaultItemType),
+        });
     }
 
     [Function("PushNotes")]
@@ -68,6 +84,12 @@ public sealed class PushFunctions(DistillForgeDbContext db, SecretProtector secr
             try
             {
                 var outcome = await resolved.Target!.PushAsync(resolved.Connection!, ToItem(note, workspace, body.IncludeSource), choices, ct);
+                outcome = outcome with
+                {
+                    ExternalId = resolved.Connection!.RedactSecrets(outcome.ExternalId),
+                    Url = resolved.Connection.RedactSecrets(outcome.Url),
+                    Error = resolved.Connection.RedactSecrets(outcome.Error),
+                };
                 outcomes.Add(outcome);
                 if (outcome.Ok)
                     db.NotePushes.Add(new NotePush
@@ -78,8 +100,8 @@ public sealed class PushFunctions(DistillForgeDbContext db, SecretProtector secr
             }
             catch (ExportAuthException ex)
             {
-                stopped = ex.Message;
-                outcomes.Add(Fail(noteId, ex.Message));
+                stopped = resolved.Connection!.RedactSecrets(ex.Message);
+                outcomes.Add(Fail(noteId, stopped ?? "The external service rejected the request."));
             }
         }
         await db.SaveChangesAsync(ct);   // keep records of what did get created even if later notes failed

@@ -50,10 +50,10 @@ public sealed class TrelloOAuthClient(IHttpClientFactory httpFactory, IOptions<T
 
             if (!response.IsSuccessStatusCode)
             {
-                var detail = json?["error_description"]?.GetValue<string>() ?? json?["error"]?.GetValue<string>();
                 if (json?["error"]?.GetValue<string>() == "invalid_grant")
                     throw new TrelloOAuthException("Trello says that approval has expired or was already used. Connect again.");
-                throw new TrelloOAuthException($"Trello refused the sign-in ({(int)response.StatusCode}): {Clip(detail ?? (string.IsNullOrWhiteSpace(raw) ? response.ReasonPhrase ?? "no details" : raw), 300)}");
+                // Provider-controlled error details may echo the code, verifier, refresh token, or client secret.
+                throw new TrelloOAuthException($"Trello refused the sign-in (HTTP {(int)response.StatusCode}). Check the OAuth setup and try again.");
             }
 
             var access = json?["access_token"]?.GetValue<string>();
@@ -70,5 +70,4 @@ public sealed class TrelloOAuthClient(IHttpClientFactory httpFactory, IOptions<T
         }
     }
 
-    private static string Clip(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
 }

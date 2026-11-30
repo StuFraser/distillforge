@@ -8,6 +8,15 @@ public sealed record TargetConnection(IReadOnlyDictionary<string, string> Settin
 {
     public string Setting(string key) => Settings.GetValueOrDefault(key) ?? "";
     public string Secret(string key) => Secrets.GetValueOrDefault(key) ?? "";
+
+    /// <summary>Removes any stored credential echoed by a remote service before text is returned to the browser.</summary>
+    public string? RedactSecrets(string? text)
+    {
+        if (text is null) return null;
+        foreach (var secret in Secrets.Values.Where(s => !string.IsNullOrEmpty(s)))
+            text = text.Replace(secret, "[redacted]", StringComparison.Ordinal);
+        return text;
+    }
 }
 
 /// <summary>One implementation per platform; the push endpoints pick by <see cref="Platform"/>. No platform logic belongs outside these.</summary>

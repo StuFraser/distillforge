@@ -155,15 +155,22 @@ public sealed class OpenAiCompatibleActionExtractor(
         using var response = await http.SendAsync(request, ct);
         var raw = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
-            throw new ExtractionFailedException($"Provider returned {(int)response.StatusCode}: {Truncate(raw, 500)}");
+            // The provider controls this body and can echo the Authorization header. Don't persist it
+            // in ExtractionRun.Error or Warnings, which are returned to the browser.
+            throw new ExtractionFailedException($"Provider returned HTTP {(int)response.StatusCode}.");
+
+        // A provider can also echo the credential inside a successful JSON response (including the
+        // returned model name or extracted note text). Redact it before parsing or persistence.
+        if (!string.IsNullOrEmpty(_opt.ApiKey))
+            raw = raw.Replace(_opt.ApiKey, "[redacted]", StringComparison.Ordinal);
 
         JsonNode? root;
         try { root = JsonNode.Parse(raw); }
-        catch (JsonException ex) { throw new ExtractionFailedException($"Provider response was not JSON: {Truncate(raw, 200)}", ex); }
+        catch (JsonException ex) { throw new ExtractionFailedException("Provider response was not valid JSON.", ex); }
 
         var choice = root?["choices"]?[0];
         var content = choice?["message"]?["content"]?.GetValue<string>()
-                      ?? throw new ExtractionFailedException($"Provider response had no message content: {Truncate(raw, 300)}");
+                      ?? throw new ExtractionFailedException("Provider response had no message content.");
         var finish = choice?["finish_reason"]?.GetValue<string>();
         var model = root?["model"]?.GetValue<string>() ?? _opt.Model;
 
@@ -213,5 +220,4 @@ public sealed class OpenAiCompatibleActionExtractor(
         return firstNl > 0 && lastFence > firstNl ? t[(firstNl + 1)..lastFence].Trim() : t;
     }
 
-    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
 }

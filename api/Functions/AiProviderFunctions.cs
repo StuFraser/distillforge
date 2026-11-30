@@ -177,12 +177,15 @@ public sealed class AiProviderFunctions(DistillForgeDbContext db, SecretProtecto
             using var response = await http.SendAsync(request, ct);
             var raw = await response.Content.ReadAsStringAsync(ct);
             if (!response.IsSuccessStatusCode)
-                return new OkObjectResult(new DiscoverModelsResponse(false, [], $"The endpoint answered {(int)response.StatusCode} {response.ReasonPhrase}. Check the URL and API key."));
+                return new OkObjectResult(new DiscoverModelsResponse(false, [], $"The endpoint answered HTTP {(int)response.StatusCode}. Check the URL and API key."));
 
             var ids = (JsonNode.Parse(raw)?["data"] as JsonArray)?
                 .Select(n => n?["id"]?.GetValue<string>())
                 .Where(s => !string.IsNullOrWhiteSpace(s))
                 .Select(s => s!)
+                // The configured endpoint is not trusted to avoid echoing its Authorization header.
+                // Never let a model id that contains the saved key cross back to the browser.
+                .Where(s => string.IsNullOrEmpty(key) || !s.Contains(key, StringComparison.Ordinal))
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .ToList();
             return ids is null
@@ -191,7 +194,8 @@ public sealed class AiProviderFunctions(DistillForgeDbContext db, SecretProtecto
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException or InvalidOperationException)
         {
-            return new OkObjectResult(new DiscoverModelsResponse(false, [], $"Couldn't reach the endpoint: {ex.Message}"));
+            // Exception text can contain provider-controlled details. Keep it out of the response.
+            return new OkObjectResult(new DiscoverModelsResponse(false, [], "Couldn't reach the endpoint. Check the URL and try again."));
         }
     }
 

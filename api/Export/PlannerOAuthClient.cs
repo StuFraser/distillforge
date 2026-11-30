@@ -59,9 +59,8 @@ public sealed class PlannerOAuthClient(IHttpClientFactory httpFactory, IOptions<
                     throw new PlannerOAuthException("Microsoft says that approval has expired or was already used. Connect again.");
                 if (detail?.Contains("AADSTS9002327", StringComparison.Ordinal) == true)
                     throw new PlannerOAuthException("The Entra app registration is set up as a Single-page application, which Microsoft only lets a browser redeem. Register the redirect URI under 'Mobile and desktop applications' (no secret) or 'Web' (with Planner__ClientSecret) instead.");
-                // Microsoft's descriptions run on for lines with trace and correlation ids; the first line is the useful part.
-                var firstLine = (detail ?? (string.IsNullOrWhiteSpace(raw) ? response.ReasonPhrase ?? "no details" : raw)).Split('\n', 2)[0].Trim();
-                throw new PlannerOAuthException($"Microsoft refused the sign-in ({(int)response.StatusCode}): {Clip(firstLine, 300)}");
+                // Provider-controlled error details may echo the code, verifier, refresh token, or client secret.
+                throw new PlannerOAuthException($"Microsoft refused the sign-in (HTTP {(int)response.StatusCode}). Check the app registration and try again.");
             }
 
             var access = json?["access_token"]?.GetValue<string>();
@@ -81,5 +80,4 @@ public sealed class PlannerOAuthClient(IHttpClientFactory httpFactory, IOptions<
     // Microsoft sends expires_in as a number; some gateways send it as a string.
     private static int ReadSeconds(JsonNode n) => n is JsonValue v && v.TryGetValue<int>(out var i) ? i : int.TryParse(n.ToString(), out var p) ? p : 3600;
 
-    private static string Clip(string s, int max) => s.Length <= max ? s : s[..(max - 1)] + "…";
 }
