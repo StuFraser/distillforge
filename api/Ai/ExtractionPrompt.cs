@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using DistillForge.Core.Contracts;
 using DistillForge.Core.Extraction;
 using DistillForge.Core.Segmentation;
 using DistillForge.Core.Text;
@@ -31,6 +32,13 @@ public static class ExtractionPrompt
         {"action_points":[{"id":"ap_1","title":"...","summary":"...","owner":null,"due":null,"due_detail":null,"evidence":[{"segment_id":"S1","quote":"..."}]}]}
         If there are no action points, respond with {"action_points":[]}.
         """;
+
+    public static string SystemFor(ExtractionDetail detail) => System + (detail switch
+    {
+        ExtractionDetail.Brief => "\nKeep only the most important, clearly actionable points. Prefer concise summaries and omit minor follow-ups.",
+        ExtractionDetail.Detailed => "\nCapture each distinct actionable commitment, including smaller follow-ups and dependencies. Preserve useful context in summaries, while avoiding duplicate or speculative points.",
+        _ => "\nCapture the important actionable points with concise context. Avoid minor fragments, duplicates and speculation.",
+    });
 
     private const string PartialNotice =
         "This is part {0} of {1} of a longer document. Neighbouring parts overlap, so you only see some of the segments. " +

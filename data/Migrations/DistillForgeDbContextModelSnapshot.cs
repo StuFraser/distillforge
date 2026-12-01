@@ -346,6 +346,10 @@ namespace DistillForge.Data.Migrations
                     b.Property<string>("Error")
                         .HasColumnType("text");
 
+                    b.Property<string>("Detail")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<int?>("EstimatedPromptTokens")
                         .HasColumnType("integer");
 

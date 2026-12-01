@@ -52,9 +52,11 @@ chat-completions endpoint**, so it works with Ollama, LM Studio, OpenAI, Azure O
 OpenRouter and others. It only uses plain chat completions plus `response_format`, with
 no code specific to any one backend.
 
-Providers and models are managed in the app (the ⚙ in the top bar): a provider is an
-endpoint plus optional API key, and each of its models has its own context window,
-reserved output size, structured-output mode and a **Thinking** level. Thinking
+Providers and models are managed in the app (the ⚙ in the top bar): add a provider,
+choose a model, and start extracting with the defaults. Per-workspace **Brief**,
+**Balanced** and **Detailed** settings control chunk size and the amount of detail requested.
+Model-specific context, output, response-format and **Thinking** controls are under Advanced
+settings for troubleshooting. Thinking
 (Model default, Off, Low, Medium, High) is sent as the OpenAI-style `reasoning_effort`
 parameter, only when set. Reasoning models such as Qwen 3.5 or Gemma 4 spend output tokens
 on hidden reasoning and can hit `finish_reason=length` at a small reserved output, so set

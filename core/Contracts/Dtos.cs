@@ -86,6 +86,15 @@ public enum MergeLevel
     Aggressive,
 }
 
+/// <summary>How much source detail to examine per model call and how comprehensive the requested extraction should be.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<ExtractionDetail>))]
+public enum ExtractionDetail
+{
+    Brief,
+    Balanced,
+    Detailed,
+}
+
 public sealed record ExtractionRunDto(
     Guid Id,
     Guid WorkspaceId,
@@ -102,4 +111,5 @@ public sealed record ExtractionRunDto(
     int? WindowIndex = null,
     int? WindowCount = null,
     Guid? AiModelId = null,
-    MergeLevel? MergeLevel = null);
+    MergeLevel? MergeLevel = null,
+    ExtractionDetail? Detail = null);

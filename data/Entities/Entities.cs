@@ -114,6 +114,9 @@ public class ExtractionRun
     /// <summary>How aggressively pass 2 merges duplicates. Null (older runs) means Medium.</summary>
     public MergeLevel? MergeLevel { get; set; }
 
+    /// <summary>How much detail the run was asked to extract. Null on older runs means Balanced.</summary>
+    public ExtractionDetail? Detail { get; set; }
+
     public ExtractionPhase? Phase { get; set; }
     public int? WindowIndex { get; set; }
     public int? WindowCount { get; set; }

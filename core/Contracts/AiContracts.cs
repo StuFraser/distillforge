@@ -82,7 +82,7 @@ public sealed record DiscoverModelsResponse(bool Ok, IReadOnlyList<string> Model
 public sealed record AiModelChoiceDto(Guid Id, string Label, bool IsDefault);
 
 /// <summary>Body of POST /workspaces/{id}/extract. A null AiModelId means "use the workspace's last model, else the default"; a null MergeLevel means the last run's level, else Medium.</summary>
-public sealed record StartExtractionRequest(Guid? AiModelId, MergeLevel? MergeLevel = null);
+public sealed record StartExtractionRequest(Guid? AiModelId, MergeLevel? MergeLevel = null, ExtractionDetail? Detail = null);
 
 public static class AiValidation
 {

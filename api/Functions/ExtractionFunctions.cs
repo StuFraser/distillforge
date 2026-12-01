@@ -50,6 +50,12 @@ public sealed class ExtractionFunctions(DistillForgeDbContext db, ExtractionRunn
             .Select(r => r.MergeLevel)
             .FirstOrDefaultAsync(ct);
 
+        var detail = request?.Detail ?? await db.ExtractionRuns.AsNoTracking()
+            .Where(r => r.WorkspaceId == id && r.Detail != null)
+            .OrderByDescending(r => r.CreatedAt)
+            .Select(r => r.Detail)
+            .FirstOrDefaultAsync(ct);
+
         var active = await db.ExtractionRuns.AsNoTracking()
             .Where(r => r.WorkspaceId == id && (r.Status == ExtractionRunStatus.Queued || r.Status == ExtractionRunStatus.Running))
             .OrderByDescending(r => r.CreatedAt)
@@ -67,6 +73,7 @@ public sealed class ExtractionFunctions(DistillForgeDbContext db, ExtractionRunn
             Status = ExtractionRunStatus.Queued,
             AiModelId = modelId,
             MergeLevel = mergeLevel ?? MergeLevel.Medium,
+            Detail = detail ?? ExtractionDetail.Balanced,
             CreatedAt = DateTimeOffset.UtcNow,
         };
         db.ExtractionRuns.Add(run);

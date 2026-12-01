@@ -43,12 +43,19 @@ public static class ExtractionPipeline
         Func<ExtractionPhase, int, int, Task>? progress,
         ILogger logger,
         CancellationToken ct,
-        MergeLevel mergeLevel = MergeLevel.Medium)
+        MergeLevel mergeLevel = MergeLevel.Medium,
+        ExtractionDetail detail = ExtractionDetail.Balanced)
     {
-        int windowBudget = extractor.PromptBudgetTokens - ExtractionPrompt.FixedOverhead;
+        int targetPromptTokens = detail switch
+        {
+            ExtractionDetail.Brief => 2048,
+            ExtractionDetail.Detailed => 8192,
+            _ => 4096,
+        };
+        int windowBudget = Math.Min(extractor.PromptBudgetTokens, targetPromptTokens) - ExtractionPrompt.FixedOverhead;
         if (windowBudget <= 0)
             throw new ExtractionFailedException(
-                $"Prompt budget ({extractor.PromptBudgetTokens} tokens) is too small for the extraction prompt; raise the model's context tokens in AI settings.");
+                "This model's available context is too small for the extraction prompt. Check the context size in Advanced AI settings.");
         var windows = WindowPlanner.Plan(segments, windowBudget);
         int estimatedPromptTokens = windows.Sum(w => ExtractionPrompt.EstimateTokens(w.Segments));
         logger.LogInformation("{Segments} segments in {Windows} window(s), window budget {Budget} tokens.",

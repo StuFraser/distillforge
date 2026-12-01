@@ -19,6 +19,8 @@ public sealed class AiProviderOptions
     /// <summary>User-set context window; there's no standard way to query it.</summary>
     public int ContextTokens { get; set; } = 8192;
     public int ReserveOutput { get; set; } = 2048;
+    /// <summary>The workspace's extraction detail preset, used to estimate per-window answer room.</summary>
+    public ExtractionDetail Detail { get; set; } = ExtractionDetail.Balanced;
     public double SafetyMargin { get; set; } = 0.1;
 
     public ResponseFormatMode ResponseFormat { get; set; } = ResponseFormatMode.JsonSchema;

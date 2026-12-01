@@ -266,16 +266,17 @@
                 <li>Presets fill in the URL for common services.</li>
             </ul>
             <h3 id="ai-models">Models</h3>
-            <p>A provider can have several models. For each one you set:</p>
+            <p>A provider can have several models. Add a model ID and choose the default; the built-in settings are suitable for most setups. Open <em>Advanced model settings</em> only if a model needs tuning:</p>
             <ul>
                 <li><strong>Model ID</strong>: pick from the list or type it exactly as the service names it (for example <code>llama3.1:8b</code>).</li>
                 <li><strong>Context window</strong>: how many tokens the model is actually run with. This can't be discovered automatically. For Ollama, use the <code>num_ctx</code> it runs with, not the model's advertised maximum.</li>
-                <li><strong>Reserved output</strong>: tokens kept free for the model's answer. It must be smaller than the context window.</li>
+                <li><strong>Maximum output tokens</strong>: an upper bound for the answer. DistillForge picks a smaller per-window limit based on document size and the selected extraction detail.</li>
                 <li><strong>Structured output</strong>: <em>JSON schema</em> is the most reliable. If a service rejects it, try <em>JSON object</em>, then <em>None</em>.</li>
                 <li><strong>Thinking</strong>: reasoning models (such as Qwen 3.5, Gemma 4 or DeepSeek-R1) write hidden scratch-work before answering. <em>Model default</em> sends nothing. <em>Off</em>, <em>Low</em>, <em>Medium</em> and <em>High</em> send the standard <code>reasoning_effort</code> setting. Thinking uses time and output tokens and rarely improves extraction, so <em>Off</em> is usually best for models that support it. Leave it on <em>Model default</em> for models that don't reason (such as Llama 3.1), and for services that reject the setting. Not every model obeys it: DeepSeek-R1 always thinks.</li>
                 <li><strong>Default</strong>: the model used when you don't choose one. The first model you add becomes the default.</li>
             </ul>
             <p>Choose the model for each extraction from the dropdown next to <em>Re-extract</em> or in the Add Source window. A workspace remembers the model it last used.</p>
+            <p><strong>Extraction detail</strong> is a workspace choice beside Re-extract. <em>Brief</em> uses smaller chunks and aims for key items, <em>Balanced</em> is the default, and <em>Detailed</em> uses larger chunks and asks for a more complete result. The selected detail is remembered for the workspace. The app adjusts each request to the model's configured limits.</p>
         </section>
 
         <section id="tuning">
@@ -369,7 +370,7 @@
                 <dd>The page can't reach the server right now. It keeps trying and carries on by itself when the API is back; the extraction may still be running meanwhile. If the API was restarted, the run will show as failed once the server notices it was interrupted.</dd>
 
                 <dt>"Response was truncated"</dt>
-                <dd>The model ran out of output space. Raise <em>Reserved output</em> (keeping it below the context window) or use smaller windows.</dd>
+                <dd>The model ran out of room while writing its answer. Try Balanced or Detailed extraction, or raise <em>Maximum output tokens</em> under AI settings → Advanced model settings. A reasoning model may also spend some of that room thinking before it answers.</dd>
 
                 <dt>Too few notes, or missing obvious ones</dt>
                 <dd>Try smaller windows (see above), a stronger model, or check for failed windows in the warnings.</dd>

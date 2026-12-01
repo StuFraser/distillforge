@@ -37,17 +37,17 @@ public sealed class OpenAiCompatibleActionExtractor(
             throw new ExtractionFailedException(
                 $"Window is ~{estimate} tokens but the prompt budget is {_opt.PromptBudget} " +
                 $"(context {_opt.ContextTokens} - reserved output {_opt.ReserveOutput}, less {_opt.SafetyMargin:P0}). " +
-                "A single segment is larger than the budget; raise the model's context tokens in AI settings.");
+                "A single document segment is too large for this model. Try Detailed extraction or check its context size in Advanced AI settings.");
         }
 
         var messages = new JsonArray
         {
-            new JsonObject { ["role"] = "system", ["content"] = ExtractionPrompt.System },
+            new JsonObject { ["role"] = "system", ["content"] = ExtractionPrompt.SystemFor(_opt.Detail) },
             new JsonObject { ["role"] = "user", ["content"] = ExtractionPrompt.BuildUserMessage(window) },
         };
 
         var (response, completion, warnings) = await CompleteJsonAsync<ExtractionResponse>(
-            messages, "action_points", ExtractionPrompt.Schema(), cancellationToken);
+            messages, "action_points", ExtractionPrompt.Schema(), OutputBudget(estimate), cancellationToken);
         return Result(response, completion, estimate, warnings);
     }
 
@@ -66,7 +66,7 @@ public sealed class OpenAiCompatibleActionExtractor(
         };
 
         var (response, c, warnings) = await CompleteJsonAsync<ConsolidationResponse>(
-            messages, ConsolidationPrompt.SchemaName, ConsolidationPrompt.Schema(), cancellationToken);
+            messages, ConsolidationPrompt.SchemaName, ConsolidationPrompt.Schema(), _opt.ReserveOutput, cancellationToken);
         logger.LogInformation("Consolidation call: {Candidates} candidates, {Groups} merge group(s), prompt {Prompt}, completion {Completion}",
             candidates.Count, response.Merges.Count, c.Usage?.PromptTokens, c.Usage?.CompletionTokens);
         return new ConsolidationResult(response, c.Model, c.FinishReason, c.Usage, warnings);
@@ -74,10 +74,10 @@ public sealed class OpenAiCompatibleActionExtractor(
 
     /// <summary>Completes, parses as <typeparamref name="T"/>, and retries once with a correction if the JSON is bad.</summary>
     private async Task<(T Value, Completion Completion, List<string> Warnings)> CompleteJsonAsync<T>(
-        JsonArray messages, string schemaName, JsonObject schema, CancellationToken ct) where T : class
+        JsonArray messages, string schemaName, JsonObject schema, int outputTokens, CancellationToken ct) where T : class
     {
         var warnings = new List<string>();
-        var first = await CompleteAsync(messages, schemaName, schema, ct);
+        var first = await CompleteAsync(messages, schemaName, schema, outputTokens, ct);
         if (TryParse<T>(first.Content, out var value, out var parseError))
             return (value!, first, warnings);
 
@@ -91,7 +91,7 @@ public sealed class OpenAiCompatibleActionExtractor(
             ["content"] = "That was not valid JSON in the required shape. Respond again with the JSON object only, no prose or code fences.",
         });
 
-        var second = await CompleteAsync(messages, schemaName, schema, ct);
+        var second = await CompleteAsync(messages, schemaName, schema, outputTokens, ct);
         if (TryParse<T>(second.Content, out value, out parseError))
             return (value!, second, warnings);
 
@@ -114,14 +114,14 @@ public sealed class OpenAiCompatibleActionExtractor(
 
     private sealed record Completion(string Content, string Model, string? FinishReason, TokenUsage? Usage);
 
-    private async Task<Completion> CompleteAsync(JsonArray messages, string schemaName, JsonObject schema, CancellationToken ct)
+    private async Task<Completion> CompleteAsync(JsonArray messages, string schemaName, JsonObject schema, int outputTokens, CancellationToken ct)
     {
         var body = new JsonObject
         {
             ["model"] = _opt.Model,
             ["messages"] = messages.DeepClone(),
             ["temperature"] = 0,
-            ["max_tokens"] = _opt.ReserveOutput,
+            ["max_tokens"] = outputTokens,
             ["stream"] = false,
         };
         // Only when the user chose a thinking level for this model: real OpenAI rejects it on non-reasoning models.
@@ -186,11 +186,29 @@ public sealed class OpenAiCompatibleActionExtractor(
         if (finish == "length")
         {
             throw new ExtractionFailedException(
-                $"Response was truncated (finish_reason=length, completion {usage?.CompletionTokens} tokens). " +
-                "Increase the model's reserved output in AI settings or use a smaller document.");
+                "Brief extraction ran out of room while writing its answer. Try Balanced or Detailed, or raise Maximum output tokens under AI settings → Advanced model settings.");
         }
 
         return new Completion(content, model, finish, usage);
+    }
+
+    private int OutputBudget(int promptTokens)
+    {
+        // Reserve less for small windows and more for detailed ones. The configured value is a hard cap,
+        // while this estimate scales with the actual document window to avoid wasting output capacity.
+        var ratio = _opt.Detail switch
+        {
+            ExtractionDetail.Brief => 0.25,
+            ExtractionDetail.Detailed => 0.75,
+            _ => 0.50,
+        };
+        var floor = _opt.Detail switch
+        {
+            ExtractionDetail.Brief => 768,
+            ExtractionDetail.Detailed => 1536,
+            _ => 1024,
+        };
+        return Math.Min(_opt.ReserveOutput, Math.Max(floor, (int)Math.Ceiling(promptTokens * ratio)));
     }
 
     internal static bool TryParse<T>(string content, out T? response, out string? error) where T : class

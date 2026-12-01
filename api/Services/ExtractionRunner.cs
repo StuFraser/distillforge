@@ -75,13 +75,14 @@ public sealed class ExtractionRunner(
             var segments = workspace.ToCoreSegments();
 
             var config = await resolver.ResolveAsync(run.AiModelId, ct);
+            config.Detail = run.Detail ?? ExtractionDetail.Balanced;
             var extractor = extractors.Create(config);
             logger.LogInformation("Run {RunId}: using model {Model} at {Url}.", runId, config.Model, config.BaseUrl);
 
             var result = await ExtractionPipeline.RunAsync(
                 segments, extractor,
                 (phase, index, count) => ReportProgress(run, phase, index, count, ct),
-                logger, ct, run.MergeLevel ?? MergeLevel.Medium);
+                logger, ct, run.MergeLevel ?? MergeLevel.Medium, run.Detail ?? ExtractionDetail.Balanced);
             run.EstimatedPromptTokens = result.Stats.EstimatedPromptTokens;
             var merged = result.ActionPoints;
             var aiPossible = result.AiPossible;
