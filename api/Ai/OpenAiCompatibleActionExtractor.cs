@@ -185,8 +185,11 @@ public sealed class OpenAiCompatibleActionExtractor(
 
         if (finish == "length")
         {
+            var advice = _opt.Detail == ExtractionDetail.Brief
+                ? "Try Balanced or Detailed, or raise Maximum output tokens under AI settings → Advanced model settings."
+                : "Raise Maximum output tokens under AI settings → Advanced model settings, or reduce Thinking if this model supports it.";
             throw new ExtractionFailedException(
-                "Brief extraction ran out of room while writing its answer. Try Balanced or Detailed, or raise Maximum output tokens under AI settings → Advanced model settings.");
+                $"The model ran out of room while writing its answer. {advice}");
         }
 
         return new Completion(content, model, finish, usage);

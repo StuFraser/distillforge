@@ -24,8 +24,8 @@
         <a class="sub" href="help#ai-providers">Providers</a>
         <a class="sub" href="help#ai-models">Models</a>
         <a href="help#tuning">Getting better results</a>
-        <a class="sub" href="help#tuning-windows">More windows, more notes</a>
-        <a class="sub" href="help#tuning-context">Context window and output</a>
+        <a class="sub" href="help#tuning-windows">What detail choices do</a>
+        <a class="sub" href="help#tuning-context">When a model needs tuning</a>
         <a class="sub" href="help#tuning-try">Try it yourself</a>
         <a href="help#trouble">Troubleshooting</a>
         <a href="help#privacy">Your data</a>
@@ -266,87 +266,60 @@
                 <li>Presets fill in the URL for common services.</li>
             </ul>
             <h3 id="ai-models">Models</h3>
-            <p>A provider can have several models. Add a model ID and choose the default; the built-in settings are suitable for most setups. Open <em>Advanced model settings</em> only if a model needs tuning:</p>
+            <p>A provider can have several models. Add a model ID and choose which one to use by default. Start with the built-in settings; most people won't need to change anything else.</p>
             <ul>
                 <li><strong>Model ID</strong>: pick from the list or type it exactly as the service names it (for example <code>llama3.1:8b</code>).</li>
-                <li><strong>Context window</strong>: how many tokens the model is actually run with. This can't be discovered automatically. For Ollama, use the <code>num_ctx</code> it runs with, not the model's advertised maximum.</li>
-                <li><strong>Maximum output tokens</strong>: an upper bound for the answer. DistillForge picks a smaller per-window limit based on document size and the selected extraction detail.</li>
-                <li><strong>Structured output</strong>: <em>JSON schema</em> is the most reliable. If a service rejects it, try <em>JSON object</em>, then <em>None</em>.</li>
-                <li><strong>Thinking</strong>: reasoning models (such as Qwen 3.5, Gemma 4 or DeepSeek-R1) write hidden scratch-work before answering. <em>Model default</em> sends nothing. <em>Off</em>, <em>Low</em>, <em>Medium</em> and <em>High</em> send the standard <code>reasoning_effort</code> setting. Thinking uses time and output tokens and rarely improves extraction, so <em>Off</em> is usually best for models that support it. Leave it on <em>Model default</em> for models that don't reason (such as Llama 3.1), and for services that reject the setting. Not every model obeys it: DeepSeek-R1 always thinks.</li>
                 <li><strong>Default</strong>: the model used when you don't choose one. The first model you add becomes the default.</li>
             </ul>
+            <details>
+                <summary>What the advanced model settings mean</summary>
+                <ul>
+                    <li><strong>Context window</strong>: the size the server actually runs the model with. This can't be discovered reliably. For Ollama, check the loaded <code>num_ctx</code>, not the model's advertised maximum.</li>
+                    <li><strong>Maximum output tokens</strong>: a ceiling, not a fixed reservation. DistillForge estimates answer room for each chunk from its size and the chosen extraction detail, then stays under this cap.</li>
+                    <li><strong>Structured output</strong>: leave <em>JSON schema</em> unless the provider rejects it; then try <em>JSON object</em> or <em>None</em>.</li>
+                    <li><strong>Thinking</strong>: leave <em>Model default</em> unless a reasoning model truncates. If it supports it, <em>Off</em> can leave more tokens for the answer; some models ignore this control.</li>
+                </ul>
+            </details>
             <p>Choose the model for each extraction from the dropdown next to <em>Re-extract</em> or in the Add Source window. A workspace remembers the model it last used.</p>
-            <p><strong>Extraction detail</strong> is a workspace choice beside Re-extract. <em>Brief</em> uses smaller chunks and aims for key items, <em>Balanced</em> is the default, and <em>Detailed</em> uses larger chunks and asks for a more complete result. The selected detail is remembered for the workspace. The app adjusts each request to the model's configured limits.</p>
+            <p><strong>Extraction detail</strong> is beside Re-extract. <em>Brief</em> focuses on key items, <em>Balanced</em> is the default, and <em>Detailed</em> aims for a more complete result. It changes chunk size and the answer room requested for each chunk. Your choice is remembered for that workspace.</p>
         </section>
 
         <section id="tuning">
             <h2>Getting better results</h2>
-            <p>
-                The <strong>context window</strong> and <strong>reserved output</strong> settings do more than tell the app what the model can handle: they decide
-                <em>how big each window is</em>, and window size affects the quality of what comes back.
-            </p>
-            <p class="formula">Space for document text in each window ≈ (context window − reserved output) × 90%, less the instructions sent with it.</p>
+            <p>Start with <strong>Balanced</strong>. Change the detail when you want a different kind of result; you don't need to choose token counts.</p>
 
-            <h3 id="tuning-windows">More windows means more notes, not always better notes</h3>
-            <p>
-                A model tends to return a limited number of items per answer, however long the text. Giving it a long document in one go can mean it picks out only the most
-                prominent points. Splitting the same document into more, smaller windows gives it a closer read of each part, and usually surfaces more of the quieter commitments.
-            </p>
-            <p>
-                But more is not automatically better. In our own testing with local 8B models, the number of notes rose roughly in step with the number of windows, not with how much
-                there was to find: the same short email gave about 5 notes in one window and about 20 in five small ones, and many of the extra notes were fragments or near-duplicates of each other.
-                Small windows also make the duplicate check harder (see below). The trade-offs:
-            </p>
+            <h3 id="tuning-windows">What the detail choices do</h3>
             <table class="help-table">
-                <thead><tr><th></th><th>Larger windows</th><th>Smaller windows</th></tr></thead>
+                <thead><tr><th>Choice</th><th>What it aims for</th><th>Trade-off</th></tr></thead>
                 <tbody>
-                    <tr><th>Notes found</th><td>Fewer, higher-level</td><td>More, more detailed</td></tr>
-                    <tr><th>Risk</th><td>Missed items</td><td>Fragments of one task, or near-duplicates</td></tr>
-                    <tr><th>Speed and cost</th><td>Fewer model calls</td><td>More calls, slower, more tokens</td></tr>
-                    <tr><th>Duplicates</th><td>Little to merge</td><td>Relies on the consolidation pass</td></tr>
+                    <tr><th>Brief</th><td>Key action items from smaller chunks</td><td>May miss less prominent follow-ups; a dense chunk can still need more answer room.</td></tr>
+                    <tr><th>Balanced</th><td>A general-purpose level of detail</td><td>The recommended starting point.</td></tr>
+                    <tr><th>Detailed</th><td>More complete notes from larger chunks</td><td>May take longer and can include more minor items to review.</td></tr>
                 </tbody>
             </table>
 
-            <h3 id="tuning-context">Setting the context window and reserved output</h3>
-            <p>Both numbers need to describe what the server <em>really</em> runs the model with. Getting them wrong in either direction causes problems:</p>
-            <table class="help-table">
-                <thead><tr><th></th><th>Set too high</th><th>Set too low</th></tr></thead>
-                <tbody>
-                    <tr><th>Context window</th>
-                        <td>The server silently cuts off the end of each window, so the model answers from part of the text. You get fewer notes than expected, notes dropped for having <em>no valid evidence</em>, and a warning that the reported prompt size is far below what was sent. Nothing fails outright, so it is easy to miss.</td>
-                        <td>Many small windows: more fragments and near-duplicates, slower and more tokens, and the duplicate check may be skipped because its list no longer fits.</td></tr>
-                    <tr><th>Reserved output</th>
-                        <td>Less room for document text in each window, so more windows than you need.</td>
-                        <td>The model runs out of room mid-answer and the window fails with <em>"Response was truncated"</em>. In testing this was the most common cause of failed windows with small settings, because a window with a lot to report needs a lot of output.</td></tr>
-                </tbody>
-            </table>
-            <p>
-                The prompt <em>and</em> the answer have to fit in the context window together, so a reserved output that looks generous (say half the window) on a small context is often the right call.
-                For a local model, a safe starting point is a context of <strong>4096</strong> with <strong>2048</strong> reserved, then raise both together once you have confirmed the server accepts the larger size.
-            </p>
-            <p><strong>Local servers (Ollama and similar)</strong></p>
+            <h3 id="tuning-context">When a model needs tuning</h3>
+            <p>DistillForge estimates answer room for each chunk from its size and your detail choice, then caps it at <em>Maximum output tokens</em> in Advanced model settings. If Brief runs out of answer room, try Balanced or Detailed. If truncation keeps happening at any detail, raise the cap; on a reasoning model, you can also reduce Thinking if the model supports it.</p>
+            <p>For a local model, the <strong>context window</strong> in Advanced settings must match what the server actually runs. It cannot be reliably discovered from the model name.</p>
             <ul>
                 <li>The context window the server runs with is set on the server, not by this app. Changing it usually needs the server (or the loaded model) to be restarted before it takes effect, so a setting you changed may not be live yet.</li>
                 <li>Ollama's OpenAI-compatible endpoint (<code>/v1</code>) can't change the context per request, and the server-wide setting (<code>OLLAMA_CONTEXT_LENGTH</code> or the settings screen) may not apply to it: requests can still be cut off at 2048 or 4096 tokens. The reliable fix is a model with the context built in. Save a Modelfile containing <code>FROM your-model</code> and <code>PARAMETER num_ctx 8192</code>, run <code>ollama create your-model-8k -f Modelfile</code>, and add that model here.</li>
-                <li>If a run fails with <em>Response was truncated (finish_reason=length)</em> on a reasoning model, the thinking used up the reserved output before the answer began. Set <em>Thinking</em> to <em>Off</em> for that model (if it supports it), or raise <em>Reserved output</em> (and the context window to match). In Ollama, <code>ollama show your-model</code> lists <code>thinking</code> under capabilities for these models.</li>
-                <li><code>ollama ps</code> shows the context for models loaded from the command line, which can differ from what requests through this app get. If a run's status line warns that the reported prompt size is far below what was sent, the server is truncating: build a Modelfile variant as above.</li>
-
-                <li>If a run's warnings say <em>"Prompt tokens reported … are far below the estimate"</em>, treat that run's results as unreliable: the server cut the input. Fix the server setting (or lower the app's context window to match) and re-extract.</li>
+                <li>If a run warns that the provider-reported prompt tokens are far below the estimate, the server may have cut off some input. Check its actual context setting, then re-extract.</li>
+                <li>With Ollama, <code>ollama ps</code> shows the context currently loaded. If it is smaller than needed, configure a model variant with the desired <code>num_ctx</code> and restart or reload it.</li>
+                <li>If a reasoning model truncates, it may be using some output tokens to think. Under Advanced model settings, try <em>Thinking: Off</em> if the model supports it, or increase <em>Maximum output tokens</em>. Some models ignore reasoning controls.</li>
             </ul>
 
             <h3 id="tuning-try">Try it yourself</h3>
             <ol>
-                <li>Extract with your model's normal settings and note how many notes you get.</li>
-                <li>Open <kbd>⚙</kbd>, edit the model, and lower the context window (a good first experiment for a local 8B model is <strong>4096</strong> with <strong>2048</strong> reserved).</li>
-                <li>Click <strong>Re-extract</strong> and compare. Judge by whether the extra notes are real, separate tasks, not just by how many there are.</li>
-                <li>Keep the setting that gives you the most useful notes without lots of fragments or repeats.</li>
+                <li>Run the same document with Balanced, then try Brief or Detailed.</li>
+                <li>Compare whether additional notes are distinct, supported action items, not just a larger count.</li>
+                <li>When comparing models, keep the document type, merging level and detail choice the same. For local models, also check the exact model version and server context.</li>
             </ol>
             <p><strong>Tips</strong></p>
             <ul>
-                <li>Don't go too small: very small windows chop up context and can produce fragments. Windows of a few thousand tokens are usually a sensible floor.</li>
                 <li>Small windows produce many notes and a lot of repeats. Consolidation runs in batches, but it can only compare notes inside the same batch, so repeats from far apart in the document (a point raised early and again in a recap) can survive. Look for the ⚠ flags and scan for repeats yourself, or raise the Merging level.</li>
-                <li>Never set the context window higher than the server really runs the model with; text beyond it is silently cut off (see the table above). The app adds a warning to the run when the reported prompt size looks far below what it sent. Hover the status line to read it.</li>
-                <li>Different models behave differently. It's worth trying the same document on two or three, using the model dropdown.</li>
+                <li>Never set the context window higher than the server really runs the model with; the server may silently cut off input. Check warnings if results seem incomplete.</li>
+                <li>Different models behave differently. Compare them using the same document and extraction settings.</li>
                 <li>Telling the document type apart (<em>Transcript</em> or <em>Prose</em>) when you add it can help the app split the text sensibly. Auto-detect is usually right.</li>
             </ul>
         </section>
@@ -365,19 +338,19 @@
                     Some services don't list their models; you can still type the model ID by hand.</dd>
 
                 <dt>Extraction failed, or "interrupted"</dt>
-                <dd>Read the message in the status line. "Interrupted" means the server stopped the job (for example a very long run timed out, or the API was shut down or crashed part-way). A run that loses its worker is marked failed after about a minute and a half. Your existing notes are not touched, so just run it again. If it keeps timing out, try a faster model or larger windows, or split the document.</dd>
+                <dd>Read the message in the status line. "Interrupted" means the server stopped the job (for example a very long run timed out, or the API was shut down or crashed part-way). A run that loses its worker is marked failed after about a minute and a half. Your existing notes are not touched, so just run it again. If it keeps timing out, try a faster model or a shorter document.</dd>
                 <dt>"Lost contact with the API, retrying…"</dt>
                 <dd>The page can't reach the server right now. It keeps trying and carries on by itself when the API is back; the extraction may still be running meanwhile. If the API was restarted, the run will show as failed once the server notices it was interrupted.</dd>
 
                 <dt>"Response was truncated"</dt>
-                <dd>The model ran out of room while writing its answer. Try Balanced or Detailed extraction, or raise <em>Maximum output tokens</em> under AI settings → Advanced model settings. A reasoning model may also spend some of that room thinking before it answers.</dd>
+                <dd>The model ran out of room while writing its answer. If you were using Brief, try Balanced or Detailed. Otherwise, or if it keeps happening, raise <em>Maximum output tokens</em> under AI settings → Advanced model settings. A reasoning model may also spend some of that room thinking before it answers.</dd>
 
                 <dt>Too few notes, or missing obvious ones</dt>
-                <dd>Try smaller windows (see above), a stronger model, or check for failed windows in the warnings.</dd>
+                <dd>Try Detailed extraction, a stronger model, or check the run warnings for failed windows.</dd>
 
                 <dt>Duplicate or near-identical notes</dt>
-                <dd>Common with very small windows, or with Merging set to Low. Look for the ⚠ flag and merge them (see
-                    <a href="help#duplicates">Duplicates and merging</a>), or re-extract with slightly larger windows.</dd>
+                <dd>Common with Brief detail, or with Merging set to Low. Look for the ⚠ flag and merge them (see
+                    <a href="help#duplicates">Duplicates and merging</a>), or try Balanced detail for larger chunks.</dd>
 
                 <dt>A note's highlight is a whole passage, not a phrase</dt>
                 <dd>That's the <span class="chip">low confidence</span> tag: the model's quote couldn't be matched exactly, so the whole segment is shown.</dd>
