@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Connecting Trello…</title>
-    <style>body { font-family: system-ui, sans-serif; margin: 2rem; color: #333; }</style>
+    <style>body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; margin: 2rem; color: #24264C; background: #F4F5FC; }</style>
 </head>
 <body>
     <p id="msg">Finishing the connection to Trello…</p>
     <script>
-        // Trello (via Atlassian) redirects here with ?code=…&state=… (or ?error=…). Pass the result to the DistillForge window that
+        // Trello (via Atlassian) redirects here with ?code=…&state=… (or ?error=…). Pass the result to the Actynote window that
         // started the sign-in, then scrub the address bar so the code doesn't linger in history. Two routes, same origin only:
         // window.opener, and a BroadcastChannel for browsers where the sign-in site's headers cut the pop-up off from its opener.
         (function () {

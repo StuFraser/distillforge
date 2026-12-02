@@ -99,7 +99,7 @@
                             <button type="button" class="secondary" @onclick="() => GenerateWebhookSecret(f)" disabled="@_busy">Generate</button>
                             <button type="button" class="secondary" @onclick="() => CopyWebhookSecret(f)" disabled="@(_busy || string.IsNullOrEmpty(Value(f)))">@(_secretCopied ? "Copied ✓" : "Copy to clipboard")</button>
                         </div>
-                        <span class="muted small">Copy and save this value somewhere safe before saving the connection. DistillForge cannot show it again; you can replace it with a new one.</span>
+                        <span class="muted small">Copy and save this value somewhere safe before saving the connection. Actynote cannot show it again; you can replace it with a new one.</span>
                     }
                     @if (f.Help is not null) { <span class="muted small">@f.Help</span> }
                 </div>;
@@ -116,7 +116,7 @@
                     @if (!OAuthConfigured)
                     {
                         <p class="warning error">
-                            DistillForge isn't set up for @_def.Name yet. Whoever runs it needs to set <code>@OAuthSetting</code>
+                            Actynote isn't set up for @_def.Name yet. Whoever runs it needs to set <code>@OAuthSetting</code>
                             (@(IsPlanner ? "the application id of the Microsoft Entra app registration" : "the OAuth client id of the Trello Power-Up")).
                         </p>
                     }
@@ -125,7 +125,7 @@
                         <p class="muted small">Give the connection a name first.</p>
                     }
                     <p class="muted small">
-                        Opens @ProviderName in a pop-up where you approve access for your account@(IsPlanner ? " (a work or school account; Planner isn't available on personal Microsoft accounts)" : ""). DistillForge never sees your @ProviderName password,
+                        Opens @ProviderName in a pop-up where you approve access for your account@(IsPlanner ? " (a work or school account; Planner isn't available on personal Microsoft accounts)" : ""). Actynote never sees your @ProviderName password,
                         and you can revoke access from your @(IsPlanner ? "Microsoft account's app permissions" : "Trello settings") at any time.
                     </p>
                 </div>
@@ -264,7 +264,7 @@
     {
         _error = null;
         var clientId = IsPlanner ? _planner.ClientId : _trello.ClientId;
-        if (string.IsNullOrEmpty(clientId)) { _error = $"DistillForge isn't set up for {_def!.Name} yet ({OAuthSetting})."; return; }
+        if (string.IsNullOrEmpty(clientId)) { _error = $"Actynote isn't set up for {_def!.Name} yet ({OAuthSetting})."; return; }
         _verifier = Pkce.NewVerifier();
         _state = Pkce.NewState();
         _redirect = Navigation.BaseUri + TrelloAuth.CallbackPage;   // one callback page serves every provider
