@@ -11,7 +11,7 @@
   <ItemGroup>
     <!-- Align with the data project; otherwise the API project's transitive 10.0.4 wins and warns. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
-    <ProjectReference Include="..\..\api\DistillForge.Api.csproj" />
+    <ProjectReference Include="..\..\application\DistillForge.Application.csproj" />
     <ProjectReference Include="..\..\core\DistillForge.Core.csproj" />
   </ItemGroup>
 

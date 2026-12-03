@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using DistillForge.Core.Contracts;
 using DistillForge.Core.Extraction;
 using DistillForge.Core.Segmentation;
+using DistillForge.Core.Text;
 using Microsoft.Extensions.Logging;
 
 namespace DistillForge.Application.Ai;
@@ -36,7 +37,7 @@ public sealed class OpenAiCompatibleActionExtractor(
         {
             throw new ExtractionFailedException(
                 $"Window is ~{estimate} tokens but the prompt budget is {_opt.PromptBudget} " +
-                $"(context {_opt.ContextTokens} - reserved output {_opt.ReserveOutput}, less {_opt.SafetyMargin:P0}). " +
+                $"(context {_opt.ContextTokens}, with {_opt.SafetyMargin:P0} safety margin and {_opt.MinimumOutputTokens} tokens of automatic answer room). " +
                 "A single document segment is too large for this model. Try Detailed extraction or check its context size in Advanced AI settings.");
         }
 
@@ -47,7 +48,7 @@ public sealed class OpenAiCompatibleActionExtractor(
         };
 
         var (response, completion, warnings) = await CompleteJsonAsync<ExtractionResponse>(
-            messages, "action_points", ExtractionPrompt.Schema(), OutputBudget(estimate), cancellationToken);
+            messages, "action_points", ExtractionPrompt.Schema(), estimate, cancellationToken);
         return Result(response, completion, estimate, warnings);
     }
 
@@ -66,7 +67,7 @@ public sealed class OpenAiCompatibleActionExtractor(
         };
 
         var (response, c, warnings) = await CompleteJsonAsync<ConsolidationResponse>(
-            messages, ConsolidationPrompt.SchemaName, ConsolidationPrompt.Schema(), _opt.ReserveOutput, cancellationToken);
+            messages, ConsolidationPrompt.SchemaName, ConsolidationPrompt.Schema(), ConsolidationPrompt.EstimateTokens(candidates), cancellationToken);
         logger.LogInformation("Consolidation call: {Candidates} candidates, {Groups} merge group(s), prompt {Prompt}, completion {Completion}",
             candidates.Count, response.Merges.Count, c.Usage?.PromptTokens, c.Usage?.CompletionTokens);
         return new ConsolidationResult(response, c.Model, c.FinishReason, c.Usage, warnings);
@@ -74,10 +75,10 @@ public sealed class OpenAiCompatibleActionExtractor(
 
     /// <summary>Completes, parses as <typeparamref name="T"/>, and retries once with a correction if the JSON is bad.</summary>
     private async Task<(T Value, Completion Completion, List<string> Warnings)> CompleteJsonAsync<T>(
-        JsonArray messages, string schemaName, JsonObject schema, int outputTokens, CancellationToken ct) where T : class
+        JsonArray messages, string schemaName, JsonObject schema, int promptTokens, CancellationToken ct) where T : class
     {
         var warnings = new List<string>();
-        var first = await CompleteAsync(messages, schemaName, schema, outputTokens, ct);
+        var first = await CompleteAsync(messages, schemaName, schema, OutputBudget(promptTokens), ct);
         if (TryParse<T>(first.Content, out var value, out var parseError))
             return (value!, first, warnings);
 
@@ -85,13 +86,15 @@ public sealed class OpenAiCompatibleActionExtractor(
         logger.LogWarning("Model returned invalid JSON ({Error}); retrying once.", parseError);
         warnings.Add($"First response was invalid JSON ({parseError}); retried.");
         messages.Add(new JsonObject { ["role"] = "assistant", ["content"] = first.Content });
+        const string correction = "That was not valid JSON in the required shape. Respond again with the JSON object only, no prose or code fences.";
         messages.Add(new JsonObject
         {
             ["role"] = "user",
-            ["content"] = "That was not valid JSON in the required shape. Respond again with the JSON object only, no prose or code fences.",
+            ["content"] = correction,
         });
 
-        var second = await CompleteAsync(messages, schemaName, schema, outputTokens, ct);
+        int retryPromptTokens = promptTokens + TokenEstimator.Estimate(first.Content) + TokenEstimator.Estimate(correction) + 20;
+        var second = await CompleteAsync(messages, schemaName, schema, OutputBudget(retryPromptTokens), ct);
         if (TryParse<T>(second.Content, out value, out parseError))
             return (value!, second, warnings);
 
@@ -185,11 +188,8 @@ public sealed class OpenAiCompatibleActionExtractor(
 
         if (finish == "length")
         {
-            var advice = _opt.Detail == ExtractionDetail.Brief
-                ? "Try Balanced or Detailed, or raise Maximum output tokens under AI settings → Advanced model settings."
-                : "Raise Maximum output tokens under AI settings → Advanced model settings, or reduce Thinking if this model supports it.";
             throw new ExtractionFailedException(
-                $"The model ran out of room while writing its answer. {advice}");
+                "The model used all available response space before finishing. This window's notes may be missing; try a smaller source window or a model with a larger context.");
         }
 
         return new Completion(content, model, finish, usage);
@@ -197,23 +197,10 @@ public sealed class OpenAiCompatibleActionExtractor(
 
     private int OutputBudget(int promptTokens)
     {
-        // Reserve less for small windows and more for detailed ones. The configured value is a hard cap,
-        // while this estimate scales with the actual document window to avoid wasting output capacity.
-        var ratio = _opt.Detail switch
-        {
-            ExtractionDetail.Brief => 0.50,
-            ExtractionDetail.Balanced => 0.65,
-            ExtractionDetail.Detailed => 0.75,
-            _ => 0.65,
-        };
-        var floor = _opt.Detail switch
-        {
-            ExtractionDetail.Brief => 1536,
-            ExtractionDetail.Balanced => 1536,
-            ExtractionDetail.Detailed => 2048,
-            _ => 1536,
-        };
-        return Math.Min(_opt.ReserveOutput, Math.Max(floor, (int)Math.Ceiling(promptTokens * ratio)));
+        int available = _opt.AvailableOutputTokens(promptTokens);
+        if (available < 256)
+            throw new ExtractionFailedException("The prompt leaves too little room for a response. Reduce the window size or use a model with a larger context.");
+        return available;
     }
 
     internal static bool TryParse<T>(string content, out T? response, out string? error) where T : class

@@ -29,7 +29,6 @@ public sealed class AiConfigResolver(DistillForgeDbContext db, SecretProtector s
                 Model = model.ModelId,
                 ApiKey = string.IsNullOrEmpty(p.ApiKeyEncrypted) ? null : secrets.Unprotect(p.ApiKeyEncrypted),
                 ContextTokens = model.ContextTokens,
-                ReserveOutput = model.ReserveOutput,
                 ResponseFormat = model.ResponseFormat,
                 Thinking = model.Thinking,
                 TimeoutSeconds = p.TimeoutSeconds,

@@ -216,7 +216,6 @@ public sealed class AiProviderFunctions(DistillForgeDbContext db, SecretProtecto
     {
         m.DisplayName = string.IsNullOrWhiteSpace(r.DisplayName) ? null : r.DisplayName.Trim();
         m.ContextTokens = r.ContextTokens;
-        m.ReserveOutput = r.ReserveOutput;
         m.ResponseFormat = r.ResponseFormat;
         m.Thinking = r.Thinking;
     }

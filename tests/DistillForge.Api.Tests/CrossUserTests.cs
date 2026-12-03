@@ -151,7 +151,7 @@ public class CrossUserTests : IDisposable
         var fns = new AiProviderFunctions(db, Secrets(), null!);
         Assert.Empty(Items<AiProviderDto>(await fns.List(Http.Empty(), Ct)));
         Assert.IsType<NotFoundResult>(await fns.Delete(Http.Empty(), provider.Id, Ct));
-        Assert.IsType<NotFoundResult>(await fns.CreateModel(Http.Json(new AiModelRequest("m", null, 8192, 2048, ResponseFormatMode.JsonSchema, false)), provider.Id, Ct));
+        Assert.IsType<NotFoundResult>(await fns.CreateModel(Http.Json(new AiModelRequest("m", null, 8192, ResponseFormatMode.JsonSchema, false)), provider.Id, Ct));
         Assert.IsType<NotFoundResult>(await fns.Update(Http.Json(new AiProviderRequest("Taken", "http://evil/v1", "k")), provider.Id, Ct));
         Assert.Empty(Items<AiModelChoiceDto>(await fns.ListModels(Http.Empty(), Ct)));
 
@@ -170,7 +170,7 @@ public class CrossUserTests : IDisposable
             var fns = new AiProviderFunctions(db, Secrets(), null!);
             var p = Assert.IsType<CreatedResult>(await fns.Create(Http.Json(new AiProviderRequest("P", "http://x/v1", null)), Ct));
             var id = ((AiProviderDto)p.Value!).Id;
-            Assert.IsType<CreatedResult>(await fns.CreateModel(Http.Json(new AiModelRequest("m", null, 8192, 2048, ResponseFormatMode.JsonSchema, true)), id, Ct));
+            Assert.IsType<CreatedResult>(await fns.CreateModel(Http.Json(new AiModelRequest("m", null, 8192, ResponseFormatMode.JsonSchema, true)), id, Ct));
         }
 
         await using var all = _db.NewContext();

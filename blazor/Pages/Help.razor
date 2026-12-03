@@ -275,13 +275,13 @@
                 <summary>What the advanced model settings mean</summary>
                 <ul>
                     <li><strong>Context window</strong>: the size the server actually runs the model with. This can't be discovered reliably. For Ollama, check the loaded <code>num_ctx</code>, not the model's advertised maximum.</li>
-                    <li><strong>Maximum output tokens</strong>: a ceiling, not a fixed reservation. Actynote estimates answer room for each chunk from its size and the chosen extraction detail, then stays under this cap.</li>
+                    <li><strong>Answer capacity</strong> is calculated for each request from the context left after its prompt, with a 10% safety margin for token-estimation and provider differences. There is no separate output-token setting; this is a maximum, and the model can finish sooner.</li>
                     <li><strong>Structured output</strong>: leave <em>JSON schema</em> unless the provider rejects it; then try <em>JSON object</em> or <em>None</em>.</li>
                     <li><strong>Thinking</strong>: leave <em>Model default</em> unless a reasoning model truncates. If it supports it, <em>Off</em> can leave more tokens for the answer; some models ignore this control.</li>
                 </ul>
             </details>
             <p>Choose the model for each extraction from the dropdown next to <em>Re-extract</em> or in the Add Source window. A workspace remembers the model it last used.</p>
-            <p><strong>Extraction detail</strong> is beside Re-extract. <em>Brief</em> focuses on key items, <em>Balanced</em> is the default, and <em>Detailed</em> aims for a more complete result. It changes chunk size and the answer room requested for each chunk. Your choice is remembered for that workspace.</p>
+            <p><strong>Extraction detail</strong> is beside Re-extract. <em>Brief</em> keeps notes concise, <em>Balanced</em> is the default, and <em>Detailed</em> aims for a more complete result. It changes chunk size and note detail. Your choice is remembered for that workspace.</p>
         </section>
 
         <section id="tuning">
@@ -292,21 +292,21 @@
             <table class="help-table">
                 <thead><tr><th>Choice</th><th>What it aims for</th><th>Trade-off</th></tr></thead>
                 <tbody>
-                    <tr><th>Brief</th><td>Key action items from smaller chunks</td><td>May miss less prominent follow-ups; a dense chunk can still need more answer room.</td></tr>
+                    <tr><th>Brief</th><td>Concise notes from smaller chunks</td><td>Less context in each note; a dense chunk may need extra processing.</td></tr>
                     <tr><th>Balanced</th><td>A general-purpose level of detail</td><td>The recommended starting point.</td></tr>
                     <tr><th>Detailed</th><td>More complete notes from larger chunks</td><td>May take longer and can include more minor items to review.</td></tr>
                 </tbody>
             </table>
 
             <h3 id="tuning-context">When a model needs tuning</h3>
-            <p>Actynote estimates answer room for each chunk from its size and your detail choice, then caps it at <em>Maximum output tokens</em> in Advanced model settings. If Brief runs out of answer room, try Balanced or Detailed. If truncation keeps happening at any detail, raise the cap; on a reasoning model, you can also reduce Thinking if the model supports it.</p>
+            <p>Actynote calculates the maximum answer capacity for each request from the context left after its prompt, keeping a 10% safety margin for token-estimation and provider differences. There is no separate output-token reservation to tune. This is a ceiling, so a model that finishes its answer early does not need to use all of it. If a model reaches the ceiling before finishing, the affected window is reported as incomplete; on a reasoning model, you can also reduce Thinking if the model supports it.</p>
             <p>For a local model, the <strong>context window</strong> in Advanced settings must match what the server actually runs. It cannot be reliably discovered from the model name.</p>
             <ul>
                 <li>The context window the server runs with is set on the server, not by this app. Changing it usually needs the server (or the loaded model) to be restarted before it takes effect, so a setting you changed may not be live yet.</li>
                 <li>Ollama's OpenAI-compatible endpoint (<code>/v1</code>) can't change the context per request, and the server-wide setting (<code>OLLAMA_CONTEXT_LENGTH</code> or the settings screen) may not apply to it: requests can still be cut off at 2048 or 4096 tokens. The reliable fix is a model with the context built in. Save a Modelfile containing <code>FROM your-model</code> and <code>PARAMETER num_ctx 8192</code>, run <code>ollama create your-model-8k -f Modelfile</code>, and add that model here.</li>
                 <li>If a run warns that the provider-reported prompt tokens are far below the estimate, the server may have cut off some input. Check its actual context setting, then re-extract.</li>
                 <li>With Ollama, <code>ollama ps</code> shows the context currently loaded. If it is smaller than needed, configure a model variant with the desired <code>num_ctx</code> and restart or reload it.</li>
-                <li>If a reasoning model truncates, it may be using some output tokens to think. Under Advanced model settings, try <em>Thinking: Off</em> if the model supports it, or increase <em>Maximum output tokens</em>. Some models ignore reasoning controls.</li>
+                <li>If a reasoning model truncates, it may be using some context to think. Under Advanced model settings, try <em>Thinking: Off</em> if the model supports it. Some models ignore reasoning controls.</li>
             </ul>
 
             <h3 id="tuning-try">Try it yourself</h3>
@@ -343,7 +343,7 @@
                 <dd>The page can't reach the server right now. It keeps trying and carries on by itself when the API is back; the extraction may still be running meanwhile. If the API was restarted, the run will show as failed once the server notices it was interrupted.</dd>
 
                 <dt>"Response was truncated"</dt>
-                <dd>The model ran out of room while writing its answer. If you were using Brief, try Balanced or Detailed. Otherwise, or if it keeps happening, raise <em>Maximum output tokens</em> under AI settings → Advanced model settings. A reasoning model may also spend some of that room thinking before it answers.</dd>
+                <dd>The model used all available response space before finishing. The affected window may be incomplete. Try a smaller source window or a model with a larger context. A reasoning model may also use context while thinking.</dd>
 
                 <dt>Too few notes, or missing obvious ones</dt>
                 <dd>Try Detailed extraction, a stronger model, or check the run warnings for failed windows.</dd>

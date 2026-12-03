@@ -1,11 +1,14 @@
+using DistillForge.Core.Contracts;
+
 namespace DistillForge.Bench;
 
-/// <summary>One benchmark run: a (document, model, profile, repeat) cell.</summary>
+/// <summary>One benchmark run: a (document, model, profile, detail, repeat) cell.</summary>
 public sealed class RunResult
 {
     public string Document { get; set; } = "";
     public string Model { get; set; } = "";
     public string Profile { get; set; } = "";
+    public ExtractionDetail Detail { get; set; } = ExtractionDetail.Balanced;
     public int Repeat { get; set; }
 
     public bool Succeeded { get; set; }
@@ -37,7 +40,7 @@ public sealed class RunResult
     public List<string> WarningList { get; set; } = [];
 
     public int EvidenceTotal => EvidenceExact + EvidenceNormalised + EvidenceSegment;
-    public string Cell => $"{Model}/{Profile}";
+    public string Cell => $"{Model}/{Profile}/{Detail}";
 }
 
 public sealed class NoteSummary

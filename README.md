@@ -54,12 +54,15 @@ no code specific to any one backend.
 Providers and models are managed in the app (the ⚙ in the top bar): add a provider,
 choose a model, and start extracting with the defaults. Per-workspace **Brief**,
 **Balanced** and **Detailed** settings control chunk size and the amount of detail requested.
-Model-specific context, output, response-format and **Thinking** controls are under Advanced
-settings for troubleshooting. Thinking
-(Model default, Off, Low, Medium, High) is sent as the OpenAI-style `reasoning_effort`
-parameter, only when set. Reasoning models such as Qwen 3.5 or Gemma 4 spend output tokens
-on hidden reasoning and can hit `finish_reason=length` at a small reserved output, so set
-them to Off. Leave it on Model default for non-reasoning models (e.g. Llama 3.1) and for services
+Set each model's context window to what its server actually loads. Actynote calculates the
+maximum response capacity for each request from the context left after its prompt, keeping a
+10% safety margin for token-estimation and provider differences; there is no separate output
+reservation to tune. This is a ceiling, so a model can finish sooner. Response-format and
+**Thinking** controls are under Advanced settings for troubleshooting. Thinking (Model default,
+Off, Low, Medium, High) is sent as the OpenAI-style `reasoning_effort`
+parameter, only when set. Reasoning models such as Qwen 3.5 or Gemma 4 spend context on
+hidden reasoning; turning it off can make extraction faster. Leave it on Model default for
+non-reasoning models (e.g. Llama 3.1) and for services
 that reject the parameter; DeepSeek-R1 ignores it. API keys are encrypted at rest and are
 never sent back to the browser. The model for each extraction is picked from a dropdown.
 
@@ -205,7 +208,6 @@ configure providers in the app instead (⚙ in the top bar).
 | `AiProvider__Model` | `llama3.1:8b` | Fallback |
 | `AiProvider__ApiKey` | `ollama` | Fallback. Any non-empty value works for Ollama |
 | `AiProvider__ContextTokens` | `8192` | Fallback. Match the server (e.g. `OLLAMA_CONTEXT_LENGTH`) |
-| `AiProvider__ReserveOutput` | `2048` | Fallback. Tokens kept free for the model's reply |
 | `AiProvider__SafetyMargin` | `0.1` | Used for all models |
 | `AiProvider__ResponseFormat` | `JsonSchema` | Fallback. `JsonObject` or `None` for backends without schema support |
 | `AiProvider__TimeoutSeconds` | `300` | Fallback |

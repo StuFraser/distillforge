@@ -10,6 +10,8 @@ public sealed class BenchConfig
     public int RunTimeoutMinutes { get; set; } = 15;
     public List<ModelEntry> Models { get; set; } = [];
     public List<ProfileEntry> Profiles { get; set; } = [];
+    /// <summary>Detail presets to compare. Empty keeps older configs on the previous Balanced-only behavior.</summary>
+    public List<ExtractionDetail> Details { get; set; } = [];
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -23,7 +25,7 @@ public sealed class BenchConfig
         var cfg = JsonSerializer.Deserialize<BenchConfig>(File.ReadAllText(path), Json)
                   ?? throw new InvalidOperationException($"{path} is empty.");
         if (cfg.Models.Count == 0) throw new InvalidOperationException("Config needs at least one model.");
-        if (cfg.Profiles.Count == 0) cfg.Profiles.Add(new ProfileEntry { Name = "default", ContextTokens = 8192, ReserveOutput = 2048 });
+        if (cfg.Profiles.Count == 0) cfg.Profiles.Add(new ProfileEntry { Name = "default", ContextTokens = 8192 });
         foreach (var m in cfg.Models)
             if (string.IsNullOrWhiteSpace(m.Name) || string.IsNullOrWhiteSpace(m.BaseUrl) || string.IsNullOrWhiteSpace(m.Model))
                 throw new InvalidOperationException("Every model needs name, baseUrl and model.");
@@ -51,7 +53,6 @@ public sealed class ProfileEntry
 {
     public string Name { get; set; } = "";
     public int ContextTokens { get; set; } = 8192;
-    public int ReserveOutput { get; set; } = 2048;
     /// <summary>Low, Medium (default) or Aggressive; see the Merging setting in the app.</summary>
     public MergeLevel MergeLevel { get; set; } = MergeLevel.Medium;
 }

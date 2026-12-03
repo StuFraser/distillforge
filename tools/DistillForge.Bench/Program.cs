@@ -12,7 +12,7 @@ using DistillForge.Core.Text;
 using Microsoft.Extensions.Logging.Abstractions;
 
 // Benchmark harness: runs the production extraction pipeline (no database, queue or UI) over the sample documents
-// for every model x window-profile combination and reports what came out. See tools/DistillForge.Bench/README.md.
+// for every model x window-profile x detail combination and reports what came out. See tools/DistillForge.Bench/README.md.
 
 var opts = Options.Parse(args);
 if (opts.Help) { Options.PrintHelp(); return 0; }
@@ -33,7 +33,9 @@ if (files.Count == 0) { Console.Error.WriteLine($"No matching documents in {opts
 
 var models = config.Models.Where(m => opts.Models.Count == 0 || opts.Models.Contains(m.Name, StringComparer.OrdinalIgnoreCase)).ToList();
 var profiles = config.Profiles.Where(p => opts.Profiles.Count == 0 || opts.Profiles.Contains(p.Name, StringComparer.OrdinalIgnoreCase)).ToList();
-if (models.Count == 0 || profiles.Count == 0) { Console.Error.WriteLine("No model/profile matches the filters."); return 2; }
+var configuredDetails = config.Details.Count == 0 ? new[] { ExtractionDetail.Balanced } : config.Details.ToArray();
+var details = configuredDetails.Where(d => opts.Details.Count == 0 || opts.Details.Contains(d.ToString(), StringComparer.OrdinalIgnoreCase)).ToList();
+if (models.Count == 0 || profiles.Count == 0 || details.Count == 0) { Console.Error.WriteLine("No model/profile/detail matches the filters."); return 2; }
 int repeats = opts.Runs ?? config.RunsPerCell;
 
 foreach (var m in models.Where(m => m.ResolveKey() is null && m.ApiKeyEnv is not null))
@@ -54,8 +56,8 @@ foreach (var f in files)
     catch (Exception ex) { Console.Error.WriteLine($"skipping {Path.GetFileName(f)}: {ex.Message}"); }
 }
 
-int total = docs.Count * models.Count * profiles.Count * repeats;
-Console.WriteLine($"{docs.Count} document(s) x {models.Count} model(s) x {profiles.Count} profile(s) x {repeats} run(s) = {total} run(s)");
+int total = docs.Count * models.Count * profiles.Count * details.Count * repeats;
+Console.WriteLine($"{docs.Count} document(s) x {models.Count} model(s) x {profiles.Count} profile(s) x {details.Count} detail level(s) x {repeats} run(s) = {total} run(s)");
 
 var report = new BenchReport { StartedAt = DateTimeOffset.UtcNow, SamplesDir = Path.GetFullPath(opts.SamplesDir) };
 using var stopAll = new CancellationTokenSource();
@@ -66,6 +68,7 @@ try
 {
     foreach (var model in models)
     foreach (var profile in profiles)
+    foreach (var detail in details)
     {
         var provider = new AiProviderOptions
         {
@@ -73,10 +76,10 @@ try
             Model = model.Model,
             ApiKey = model.ResolveKey(),
             ContextTokens = profile.ContextTokens,
-            ReserveOutput = profile.ReserveOutput,
             ResponseFormat = model.ResponseFormat,
             Thinking = model.Thinking,
             TimeoutSeconds = model.TimeoutSeconds,
+            Detail = detail,
         };
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(model.TimeoutSeconds) };
         var extractor = new OpenAiCompatibleActionExtractor(http, provider, NullLogger<OpenAiCompatibleActionExtractor>.Instance);
@@ -85,8 +88,8 @@ try
         for (int r = 1; r <= repeats; r++)
         {
             stopAll.Token.ThrowIfCancellationRequested();
-            Console.Write($"[{++n}/{total}] {doc.Name} · {model.Name}/{profile.Name}" + (repeats > 1 ? $" #{r}" : "") + " ... ");
-            var result = await RunOneAsync(doc.Name, doc.Segments, model.Name, profile.Name, r, extractor, config.RunTimeoutMinutes, profile.MergeLevel, stopAll.Token);
+            Console.Write($"[{++n}/{total}] {doc.Name} · {model.Name}/{profile.Name}/{detail}" + (repeats > 1 ? $" #{r}" : "") + " ... ");
+            var result = await RunOneAsync(doc.Name, doc.Segments, model.Name, profile.Name, detail, r, extractor, config.RunTimeoutMinutes, profile.MergeLevel, stopAll.Token);
             report.Runs.Add(result);
             Console.WriteLine(result.Succeeded
                 ? $"{result.Notes} notes, {result.Windows} window(s), {result.EvidenceSegment}/{result.EvidenceTotal} fallback quotes, {result.Seconds:F0}s"
@@ -107,16 +110,16 @@ Reporting.PrintSummary(report, opts.BaselinePath);
 Console.WriteLine($"\nWrote {jsonPath}\n      {csvPath}");
 return report.Runs.Any(r => !r.Succeeded) ? 1 : 0;
 
-static async Task<RunResult> RunOneAsync(string doc, IReadOnlyList<Segment> segments, string model, string profile, int repeat,
+static async Task<RunResult> RunOneAsync(string doc, IReadOnlyList<Segment> segments, string model, string profile, ExtractionDetail detail, int repeat,
     IActionExtractor extractor, int timeoutMinutes, MergeLevel mergeLevel, CancellationToken stop)
 {
-    var res = new RunResult { Document = doc, Model = model, Profile = profile, Repeat = repeat, Segments = segments.Count };
+    var res = new RunResult { Document = doc, Model = model, Profile = profile, Detail = detail, Repeat = repeat, Segments = segments.Count };
     var sw = Stopwatch.StartNew();
     using var cts = CancellationTokenSource.CreateLinkedTokenSource(stop);
     cts.CancelAfter(TimeSpan.FromMinutes(timeoutMinutes));
     try
     {
-        var r = await ExtractionPipeline.RunAsync(segments, extractor, null, NullLogger.Instance, cts.Token, mergeLevel);
+        var r = await ExtractionPipeline.RunAsync(segments, extractor, null, NullLogger.Instance, cts.Token, mergeLevel, detail);
         var s = r.Stats;
         res.Succeeded = true;
         res.Windows = s.Windows; res.FailedWindows = s.FailedWindows; res.WindowBudgetTokens = s.WindowBudgetTokens;
@@ -154,6 +157,7 @@ sealed class Options
     public string OutDir = "bench-results";
     public string? BaselinePath;
     public List<string> Docs = [], Models = [], Profiles = [];
+    public List<string> Details = [];
     public int MaxDocs;
     public int? Runs;
     public bool Help;
@@ -186,6 +190,7 @@ sealed class Options
                     case "--docs": o.Docs = Split(Next()); break;
                     case "--models": o.Models = Split(Next()); break;
                     case "--profiles": o.Profiles = Split(Next()); break;
+                    case "--details": o.Details = Split(Next()); break;
                     case "--max-docs": o.MaxDocs = int.Parse(Next()); break;
                     case "--runs": o.Runs = int.Parse(Next()); break;
                     default: o.Error = $"Unknown option {a[i]}"; return o;
@@ -197,7 +202,7 @@ sealed class Options
     }
 
     public static void PrintHelp() => Console.WriteLine("""
-        DistillForge benchmark harness
+        Actynote benchmark harness
 
         dotnet run --project tools/DistillForge.Bench -- [options]
 
@@ -206,6 +211,7 @@ sealed class Options
           --docs <a,b>        only files whose name starts with one of these, e.g. 01,04
           --models <a,b>      only these model names from the config
           --profiles <a,b>    only these profile names from the config
+          --details <a,b>     only these detail levels (Brief, Balanced, Detailed)
           --max-docs <n>      only run the first n documents, in filename order (cheap smoke test)
           --runs <n>          repeats per cell (overrides the config; use 2-3 to see variance)
           --out <dir>         result folder (default bench-results)

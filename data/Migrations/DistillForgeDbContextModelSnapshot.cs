@@ -154,9 +154,6 @@ namespace DistillForge.Data.Migrations
                     b.Property<Guid?>("OwnerId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("ReserveOutput")
-                        .HasColumnType("integer");
-
                     b.Property<string>("ResponseFormat")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -343,12 +340,12 @@ namespace DistillForge.Data.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("Error")
-                        .HasColumnType("text");
-
                     b.Property<string>("Detail")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("text");
 
                     b.Property<int?>("EstimatedPromptTokens")
                         .HasColumnType("integer");

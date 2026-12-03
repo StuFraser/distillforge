@@ -167,14 +167,11 @@
                     <label for="m-ctx">Context window (tokens)</label>
                     <input id="m-ctx" type="number" @bind="_mCtx" disabled="@_busy" />
                 </div>
-                <div>
-                    <label for="m-res">Maximum output tokens</label>
-                    <input id="m-res" type="number" @bind="_mRes" disabled="@_busy" />
-                </div>
             </div>
             <p class="muted small">
                 Context size can't be discovered from the API; use what the server actually runs the model with
-                (for Ollama that's <code>num_ctx</code>, not the model's maximum). Documents are split into windows to fit.
+                (for Ollama that's <code>num_ctx</code>, not the model's maximum). Each request uses the remaining context
+                for its answer, with a safety margin. Documents are split into windows to leave answer room.
             </p>
 
             <label for="m-fmt">Structured output</label>
@@ -193,8 +190,8 @@
                 <option value="@ThinkingMode.High">High</option>
             </select>
             <p class="muted small">
-                Reasoning models write hidden scratch-work before answering. It uses time and output tokens (it can use up the
-                output limit and cut the answer off) and rarely matters for extraction. Models that don't reason, and
+                Reasoning models write hidden scratch-work before answering. It uses time and context (and can leave less room
+                for notes) and rarely matters for extraction. Models that don't reason, and
                 providers that don't support it, may reject this setting; leave it on the default for them.
             </p>
             </details>
@@ -241,7 +238,7 @@
     private AiProviderDto? _modelProvider;
     private AiModelDto? _editingModel;
     private string _mId = "", _mName = "";
-    private int _mCtx = 8192, _mRes = 2048;
+    private int _mCtx = 8192;
     private ResponseFormatMode _mFmt = ResponseFormatMode.JsonSchema;
     private ThinkingMode _mThink = ThinkingMode.Default;
     private bool _mDefault;
@@ -346,7 +343,6 @@
         _mId = m?.ModelId ?? "";
         _mName = m?.DisplayName ?? "";
         _mCtx = m?.ContextTokens ?? 8192;
-        _mRes = m?.ReserveOutput ?? 2048;
         _mFmt = m?.ResponseFormat ?? ResponseFormatMode.JsonSchema;
         _mThink = m?.Thinking ?? ThinkingMode.Default;
         _mDefault = m?.IsDefault ?? false;
@@ -366,7 +362,7 @@
         catch (ApiException) { _discoverNote = null; }
     }
 
-    private AiModelRequest BuildModel() => new(_mId.Trim(), string.IsNullOrWhiteSpace(_mName) ? null : _mName.Trim(), _mCtx, _mRes, _mFmt, _mDefault, _mThink);
+    private AiModelRequest BuildModel() => new(_mId.Trim(), string.IsNullOrWhiteSpace(_mName) ? null : _mName.Trim(), _mCtx, _mFmt, _mDefault, _mThink);
 
     private async Task SaveModel()
     {
@@ -385,7 +381,7 @@
 
     private Task MakeDefault(AiModelDto m) => Run(async () =>
     {
-        await Api.UpdateAiModelAsync(m.Id, new AiModelRequest(m.ModelId, m.DisplayName, m.ContextTokens, m.ReserveOutput, m.ResponseFormat, true, m.Thinking), _cts.Token);
+        await Api.UpdateAiModelAsync(m.Id, new AiModelRequest(m.ModelId, m.DisplayName, m.ContextTokens, m.ResponseFormat, true, m.Thinking), _cts.Token);
         await Reload();
     });
 

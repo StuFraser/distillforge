@@ -56,7 +56,6 @@ public sealed record AiModelDto(
     string ModelId,
     string? DisplayName,
     int ContextTokens,
-    int ReserveOutput,
     ResponseFormatMode ResponseFormat,
     bool IsDefault,
     ThinkingMode Thinking = ThinkingMode.Default);
@@ -68,7 +67,6 @@ public sealed record AiModelRequest(
     string ModelId,
     string? DisplayName,
     int ContextTokens,
-    int ReserveOutput,
     ResponseFormatMode ResponseFormat,
     bool IsDefault,
     ThinkingMode Thinking = ThinkingMode.Default);
@@ -121,8 +119,6 @@ public static class AiValidation
         if (r.ModelId.Trim().Length > MaxModelId) return $"Model ID is too long (max {MaxModelId} characters).";
         if (r.DisplayName is { Length: > MaxDisplayName }) return $"Display name is too long (max {MaxDisplayName} characters).";
         if (r.ContextTokens is < MinContext or > MaxContext) return $"Context tokens must be between {MinContext:N0} and {MaxContext:N0}.";
-        if (r.ReserveOutput < 256) return "Reserved output must be at least 256 tokens.";
-        if (r.ReserveOutput >= r.ContextTokens) return "Reserved output must be smaller than the context window.";
         if (!Enum.IsDefined(r.ResponseFormat)) return "Unknown response format.";
         if (!Enum.IsDefined(r.Thinking)) return "Unknown thinking setting.";
         return null;

@@ -1,11 +1,20 @@
 {
   "runsPerCell": 1,
   "runTimeoutMinutes": 15,
+  "details": ["Brief", "Balanced", "Detailed"],
   "models": [
     {
       "name": "llama3.1-8b",
       "baseUrl": "http://localhost:11434/v1",
       "model": "llama3.1:8b",
+      "apiKey": "ollama",
+      "responseFormat": "JsonSchema",
+      "timeoutSeconds": 600
+    },
+    {
+      "name": "qwen3.5-9b",
+      "baseUrl": "http://localhost:11434/v1",
+      "model": "qwen3.5:9b",
       "apiKey": "ollama",
       "responseFormat": "JsonSchema",
       "timeoutSeconds": 600
@@ -20,9 +29,6 @@
     }
   ],
   "profiles": [
-    { "name": "2k", "contextTokens": 2048, "reserveOutput": 1024 },
-    { "name": "4k", "contextTokens": 4096, "reserveOutput": 2048 },
-    { "name": "8k", "contextTokens": 8192, "reserveOutput": 2048 },
-    { "name": "4k-aggressive", "contextTokens": 4096, "reserveOutput": 2048, "mergeLevel": "Aggressive" }
+    { "name": "16k-low", "contextTokens": 16384, "mergeLevel": "Low" }
   ]
 }
