@@ -1,8 +1,8 @@
-# DistillForge
+# Actynote
 
-Turn long documents into action points you can act on.
+From information to action.
 
-Paste in a meeting transcript, project plan or contract. DistillForge uses an LLM to
+Paste in a meeting transcript, project plan or contract. Actynote uses an LLM to
 extract action points and shows them as sticky notes. Click a note and the passage it
 came from is highlighted in the source, so every action point can be traced back to its
 evidence.
@@ -12,11 +12,10 @@ tools (email, GitHub Issues, Azure DevOps, Jira, Trello, calendars). It's built 
 business analysts, project consultants and anyone else with long documents full of
 things that need doing.
 
-> **Status:** early development, run locally. You can paste a document, extract notes with
-> your own AI model, add, edit and delete notes, sort them into categories by drag and
-> drop, and merge duplicates. File upload, sign-in and export are still to come (see
-> [Roadmap](#roadmap)). The API has no authentication yet, so don't expose it beyond a
-> trusted network.
+> **Status:** early development. You can add documents, extract and manage action notes,
+> organise them into categories, sign in with Microsoft Entra, and export or push notes to
+> other tools. See the [Roadmap](#roadmap) for work in progress. The web API enforces
+> authentication when Entra is configured; use development mode only for local work.
 
 ## What you can do
 
@@ -36,7 +35,7 @@ things that need doing.
   same task are flagged ⚠ for you to review. Merging is non-destructive and can be undone.
 - **Share by email.** Turn Uncategorised, a category or everything into a plain-text email: preview it,
   choose the notes and details, then open it in your mail program or copy it. Nothing is sent from
-  DistillForge, so it needs no credentials. Very long lists are cut at a whole note (mail links are
+  Actynote, so it needs no credentials. Very long lists are cut at a whole note (mail links are
   length-limited); Copy always gets the full text.
 - **Export to a file.** The ⇩ Export menu beside a category's tabs saves it as Markdown, CSV or Excel
   (.xlsx), built in the browser with no upload. Email is in the same menu.
@@ -47,7 +46,7 @@ There is a built-in **Help** page (the `?` in the top bar) written for end users
 
 ## Bring your own AI
 
-DistillForge doesn't host a model. It talks to any **OpenAI-compatible
+Actynote doesn't host a model. It talks to any **OpenAI-compatible
 chat-completions endpoint**, so it works with Ollama, LM Studio, OpenAI, Azure OpenAI,
 OpenRouter and others. It only uses plain chat completions plus `response_format`, with
 no code specific to any one backend.
@@ -99,12 +98,11 @@ LLMs are bad at counting characters, so the model never returns character positi
    - **whole segment**: if the quote still can't be found, the whole segment is
      highlighted and the note is flagged low confidence
 
-Extraction runs **asynchronously**. `POST …/extract` returns `202`, a queue-triggered
-function calls the model, and the front end polls the run until it finishes. Calls to a
-local model can easily outlast Azure's roughly 230-second HTTP timeout. A run can be
+Extraction runs **asynchronously**. `POST …/extract` returns `202`, a hosted background
+worker calls the model, and the front end polls the run until it finishes. A run can be
 cancelled (`POST /api/runs/{id}/cancel`). Notes are only written when a run finishes, so
-cancelling or failing never touches existing notes. The queue function is also bound by
-`functionTimeout` in `api/host.json` (10 minutes); a run that exceeds it is marked failed.
+cancelling or failing never touches existing notes. The web host discovers persisted queued
+runs from PostgreSQL, so work can resume after an app restart.
 
 ## Duplicates and merging
 
@@ -127,17 +125,20 @@ once in a document (a request, then a later confirmation).
 ## Architecture
 
 ```
-Blazor WASM  ──HTTP──▶  Azure Functions (isolated)  ──▶  PostgreSQL
- (browser)                    │      ▲
-                              ▼      │ queue: extraction-runs
-                        OpenAI-compatible endpoint (Ollama, LM Studio, hosted…)
+Blazor WASM  ──HTTP──▶  ASP.NET Core Web API  ──▶  PostgreSQL
+ (browser)                         │                  ▲
+                                   └── hosted extraction worker
+                                             │
+                                OpenAI-compatible endpoint (Ollama, LM Studio, hosted…)
 ```
 
 | Folder   | Project                    | Purpose |
 |----------|----------------------------|---------|
-| `core/`  | `DistillForge.Core`        | Segmenter, window planner, quote resolver, validator, de-duplication and merge rules, highlight runs, email export formatting, DTOs and validation. Light on dependencies and runs in the browser. |
+| `core/`  | `DistillForge.Core`        | Shared extraction/domain logic, DTOs, validation, and export formatting. |
+| `application/` | `DistillForge.Application` | Shared API services, authentication, AI clients, integrations, and extraction pipeline used by both hosts. |
 | `data/`  | `DistillForge.Data`        | EF Core DbContext, entities, migrations (Npgsql), API-key encryption. |
-| `api/`   | `DistillForge.Api`         | Azure Functions (isolated worker): HTTP endpoints, queue trigger, extraction runner and the database-free `ExtractionPipeline` it shares with the benchmark, AI client, file-to-text conversion. |
+| `web/`   | `DistillForge.Web`          | Current ASP.NET Core Web API host, with native controllers and a background extraction worker. |
+| `api/`   | `DistillForge.Api`         | Deprecated Azure Functions host retained for transition and reference. |
 | `blazor/`| `DistillForge.Blazor`      | Standalone Blazor WebAssembly front end, including the Help page. |
 | `tests/` | `DistillForge.Core.Tests`, `DistillForge.Api.Tests` | xUnit tests: core logic, validation, key encryption, email export; and the API note endpoints against in-memory SQLite (foreign keys enforced). |
 | `tools/` | `DistillForge.Bench`       | Benchmark harness: runs the real extraction pipeline over `samples/` for every model × window-size combination, with no database or UI. See `tools/DistillForge.Bench/README.md`. |
@@ -149,24 +150,40 @@ Rules worth knowing:
 - AI access goes through `IActionExtractor`, built per run from the chosen model.
   Export targets that call external services will be separate implementations of one shared interface.
 
+### Why the API runs as a web app
+
+An extraction can spend minutes waiting for a third-party model endpoint to finish. In a
+metered Azure Functions plan, that waiting time can keep a function invocation active and
+make per-run costs harder to predict. The current host is a conventional ASP.NET Core Web
+API with its own background extraction worker, so deployment can use an App Service plan
+that fits the stage of the project. An F1 plan may be suitable for an early, low-volume
+trial; its free-tier limits are not a promise of uninterrupted background processing.
+
+Extraction jobs are recorded in PostgreSQL, and queued work can be picked up by the web host after a restart.
+The current worker runs in the web process, so long-running work still depends on that
+process staying available. Production use may call for an always-on paid plan or a separate
+durable worker. The old Functions host remains under `api/` for transition purposes; its
+Azure Storage queue and Azurite are not requirements of the Web API host.
+
 ## Getting started
 
 ### Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Azure Functions Core Tools v4](https://learn.microsoft.com/azure/azure-functions/functions-run-local) (`func`)
 - PostgreSQL (local, on another machine, or via `docker compose`)
-- Azurite for queue storage: `npx azurite`, or via `docker compose`
+- Azure Functions Core Tools v4 and Azurite are only needed to run the deprecated host under `api/`.
 - An OpenAI-compatible model endpoint, e.g. [Ollama](https://ollama.com) running an
   8B instruct model
 
 ### 1. Dependencies (optional Docker route)
 
 ```bash
-docker compose up -d          # Postgres on :5432, Azurite on :10000-10002
+docker compose up -d          # Postgres on :5432 (Azurite is only for the legacy Functions host)
 ```
 
 ### 2. Configure the API
+
+The current host is `web/DistillForge.Web.csproj` (ASP.NET Core), with native MVC controllers. Reusable service code lives in `application/DistillForge.Application.csproj`; `web` has no reference to the Functions project. It reads `api/local.settings.json` during local runs for a low-friction transition; `AzureWebJobsStorage` is not needed by this host. The Functions project under `api/` is retained as a deprecated legacy host. Production deployments should set `Cors__Origins__0` (and subsequent indexed values) to the exact Blazor origin(s).
 
 ```bash
 cp api/local.settings.sample.json api/local.settings.json   # gitignored
@@ -178,7 +195,7 @@ configure providers in the app instead (⚙ in the top bar).
 | Setting | Example | Notes |
 |---------|---------|-------|
 | `ConnectionStrings__Postgres` | `Host=db;Database=distillforge;Username=…;Password=…` | |
-| `AzureWebJobsStorage` | `UseDevelopmentStorage=true` | Azurite |
+| `AzureWebJobsStorage` | `UseDevelopmentStorage=true` | Legacy Functions host only |
 | `Auth__Mode` | `Dev` | `Dev` = fake user, no sign-in (Development only). Leave unset (Entra) once the app registrations exist; see [Sign-in](#4-sign-in-microsoft-entra-external-id) |
 | `Auth__TenantId`, `Auth__ClientId` | *(GUIDs)* | Entra mode only: your tenant and the **API** app registration. `Auth__Audience` is an optional extra accepted audience |
 | `Auth__Authority` | `https://<name>.ciamlogin.com/<tenant-id>/v2.0` | Entra External ID only. Where the API loads signing keys and the expected issuer from. Leave empty for a workforce tenant |
@@ -198,7 +215,7 @@ configure providers in the app instead (⚙ in the top bar).
 
 ```bash
 dotnet tool restore
-dotnet ef database update --project data/DistillForge.Data.csproj --startup-project api/DistillForge.Api.csproj
+dotnet ef database update --project data/DistillForge.Data.csproj --startup-project web/DistillForge.Web.csproj
 ```
 
 `dotnet ef` reads the connection string from `api/local.settings.json`. A
@@ -286,8 +303,8 @@ Webhook requests are one `POST` per note. The JSON envelope has `id`, `type` (`a
 ### 6. Run
 
 ```bash
-npx azurite                    # if not using docker compose
-cd api && func start           # API on http://localhost:7071/api
+cd web && dotnet run            # API on http://localhost:5080/api
+# The legacy Azure Functions host remains in api/ for the transition.
 cd blazor && dotnet watch      # UI on http://localhost:5189
 ```
 
@@ -354,9 +371,9 @@ when tuning prompts and checking how faithfully quotes are copied.
    ✅ **Push** to GitHub Issues, Jira, Azure DevOps, Trello and Microsoft Planner, behind one shared
    interface (`IExportTarget`). Still to do: a test-connection button, GitHub OAuth instead of tokens, and
    targets for Linear, Asana and others
-7. Deployment: Azure Functions + Azure Database for PostgreSQL; front end on GitHub
-   Pages or Azure Static Web Apps. Note Azure's Consumption plan caps `functionTimeout`
-   at 10 minutes, so very long runs may need one queue message per window
+7. Deployment: ASP.NET Core web app + Azure Database for PostgreSQL; front end on GitHub
+   Pages or Azure Static Web Apps. The `api/` Functions host is retained temporarily as a
+   deprecated deployment option.
 
 ## License
 

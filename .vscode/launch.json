@@ -2,6 +2,50 @@
   "version": "0.2.0",
   "configurations": [
     {
+      // Starts the standalone ASP.NET Core Web API on :5080 without requiring the C# debugger extension.
+      "name": "API (ASP.NET Core Web)",
+      "type": "node-terminal",
+      "request": "launch",
+      "preLaunchTask": "build (web)",
+      "cwd": "${workspaceFolder}/web",
+      "command": "ASPNETCORE_ENVIRONMENT=Development dotnet run --no-build --no-launch-profile --urls http://localhost:5080"
+    },
+    {
+      // Use this variant when the C# extension/debug adapter is installed and activated.
+      "name": "API (ASP.NET Core Web - debugger)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build (web)",
+      "program": "${workspaceFolder}/web/bin/Debug/net10.0/DistillForge.Web.dll",
+      "args": [],
+      "cwd": "${workspaceFolder}/web",
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5080"
+      },
+      "console": "integratedTerminal",
+      "stopAtEntry": false
+    },
+    {
+      // Blazor launch that waits for the standalone web API instead of the legacy Functions host.
+      "name": "UI (Blazor WASM, web API)",
+      "type": "blazorwasm",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/blazor",
+      "url": "http://localhost:5189",
+      "browser": "edge",
+      "preLaunchTask": "wait for web api"
+    },
+    {
+      // Starts Blazor and opens Edge after the standalone web API and UI are both listening; no debugger adapter required.
+      "name": "UI (Blazor, Edge - web API - no debugger)",
+      "type": "node-terminal",
+      "request": "launch",
+      "preLaunchTask": "wait for web api",
+      "cwd": "${workspaceFolder}/blazor",
+      "command": "(until nc -z localhost 5189 2>/dev/null; do sleep 1; done; open -a 'Microsoft Edge' http://localhost:5189) & ASPNETCORE_ENVIRONMENT=Development dotnet run --no-launch-profile --urls http://localhost:5189"
+    },
+    {
       // Starts Azurite + the Functions host (via the func task) and attaches to the API worker.
       "name": "API (Functions)",
       "type": "coreclr",
@@ -39,6 +83,11 @@
     }
   ],
   "compounds": [
+    {
+      "name": "Actynote: Web + UI",
+      "configurations": ["API (ASP.NET Core Web)", "UI (Blazor, Edge - web API - no debugger)"],
+      "stopAll": true
+    },
     {
       "name": "DistillForge: All",
       "configurations": ["API (Functions)", "UI (Blazor, Edge - no debugger)"],

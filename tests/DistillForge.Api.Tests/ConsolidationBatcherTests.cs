@@ -1,5 +1,5 @@
-using DistillForge.Api.Ai;
-using DistillForge.Api.Services;
+using DistillForge.Application.Ai;
+using DistillForge.Application.Services;
 using DistillForge.Core.Contracts;
 using DistillForge.Core.Extraction;
 using DistillForge.Core.Segmentation;

@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/application/">
+    <Project Path="application/DistillForge.Application.csproj" />
+  </Folder>
   <Folder Name="/api/">
     <Project Path="api/DistillForge.Api.csproj" />
   </Folder>
@@ -7,6 +10,9 @@
   </Folder>
   <Folder Name="/core/">
     <Project Path="core/DistillForge.Core.csproj" />
+  </Folder>
+  <Folder Name="/web/">
+    <Project Path="web/DistillForge.Web.csproj" />
   </Folder>
   <Folder Name="/data/">
     <Project Path="data/DistillForge.Data.csproj" />

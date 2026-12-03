@@ -2,6 +2,26 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "build (web)",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/web/DistillForge.Web.csproj", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      // Holds the Blazor launch until the ASP.NET Core API is accepting requests on :5080.
+      "label": "wait for web api",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-c",
+        "for i in $(seq 1 180); do (exec 3<>/dev/tcp/127.0.0.1/5080) 2>/dev/null && { echo 'Web API is up'; exit 0; }; sleep 1; done; echo 'Timed out waiting for the Web API on :5080'; exit 1"
+      ],
+      "problemMatcher": [],
+      "presentation": { "reveal": "silent" }
+    },
+    {
       // Starts Azurite (queue storage for the extraction trigger) unless something is already
       // listening on the queue port, e.g. Azurite running in a terminal. Stays running after debugging stops.
       "label": "azurite",

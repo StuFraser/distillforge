@@ -1,7 +1,9 @@
-using DistillForge.Api.Ai;
+// Deprecated hosting entry point: new deployments should use ../web/DistillForge.Web.csproj.
+using DistillForge.Application.Ai;
+using DistillForge.Application.Auth;
 using DistillForge.Api.Auth;
-using DistillForge.Api.Export;
-using DistillForge.Api.Services;
+using DistillForge.Application.Export;
+using DistillForge.Application.Services;
 using DistillForge.Data;
 using DistillForge.Data.Security;
 using Microsoft.Azure.Functions.Worker.Builder;

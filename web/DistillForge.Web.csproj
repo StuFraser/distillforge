@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>DistillForge.Web</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\application\DistillForge.Application.csproj" />
+    <ProjectReference Include="..\core\DistillForge.Core.csproj" />
+    <ProjectReference Include="..\data\DistillForge.Data.csproj" />
+  </ItemGroup>
+</Project>

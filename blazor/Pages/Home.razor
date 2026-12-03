@@ -108,7 +108,7 @@
                     <option value="@nameof(MergeLevel.Aggressive)">Merging: aggressive</option>
                 </select>
                 <select class="model-picker" aria-label="Extraction detail"
-                        title="Brief uses smaller chunks and returns key action items; Detailed uses larger chunks and aims for more complete notes."
+                        title="Brief keeps summaries short while retaining distinct actions; Balanced adds context; Detailed captures smaller follow-ups and dependencies."
                         @bind="ChosenDetail" disabled="@IsExtracting">
                     <option value="@nameof(ExtractionDetail.Brief)">Detail: Brief</option>
                     <option value="@nameof(ExtractionDetail.Balanced)">Detail: Balanced</option>

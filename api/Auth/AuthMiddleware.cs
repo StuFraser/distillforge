@@ -1,4 +1,5 @@
 using DistillForge.Data;
+using DistillForge.Application.Auth;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;

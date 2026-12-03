@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\application\DistillForge.Application.csproj" />
     <ProjectReference Include="..\core\DistillForge.Core.csproj" />
     <ProjectReference Include="..\data\DistillForge.Data.csproj" />
   </ItemGroup>

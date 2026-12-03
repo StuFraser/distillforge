@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using DistillForge.Api.Auth;
+using DistillForge.Application.Auth;
 using DistillForge.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
