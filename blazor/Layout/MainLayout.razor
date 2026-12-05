@@ -1,19 +1,47 @@
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject AiSettingsState AiState
+@inject AuthSettingsHolder Auth
+@inject NavigationManager Navigation
 
 <div class="app">
-    <header class="app-banner">
-        <a class="app-brand" href="" aria-label="Actynote home">
-            <img src="images/banner.png" alt="Actynote — From information to action" />
-        </a>
-        <div class="banner-actions">
-            <button type="button" class="icon-button" @onclick="() => _aiSettings = true" title="AI providers and models" aria-label="AI settings">⚙</button>
-            <button type="button" class="icon-button" @onclick="() => _integrations = true" title="Integrations (GitHub, Jira, Trello, Azure DevOps)" aria-label="Integrations">🔌</button>
-            <button type="button" class="icon-button" disabled title="Share / publish all categories – coming soon" aria-label="Share">⤴</button>
-            <a class="icon-button" href="help" target="_blank" rel="noopener" title="Help (opens in a new tab)" aria-label="Help">?</a>
-            <AccountMenu />
-        </div>
-    </header>
+    @if (!IsLandingPage)
+    {
+        <header class="app-banner">
+            <a class="app-brand" href="" aria-label="Actynote home">
+                <img src="images/banner.png" alt="Actynote — From information to action" />
+            </a>
+            <div class="banner-actions">
+                @if (!Auth.Settings.IsEnabled)
+                {
+                    <button type="button" class="icon-button" @onclick="() => _aiSettings = true" title="AI providers and models" aria-label="AI settings">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 15 .08.08a1.8 1.8 0 1 1-2.55 2.55l-.08-.08a1.8 1.8 0 0 0-3.06 1.27v.23a1.8 1.8 0 1 1-3.6 0v-.12a1.8 1.8 0 0 0-3.07-1.27l-.08.08a1.8 1.8 0 1 1-2.55-2.55l.08-.08a1.8 1.8 0 0 0-1.27-3.06h-.23a1.8 1.8 0 1 1 0-3.6h.12a1.8 1.8 0 0 0 1.27-3.07l-.08-.08a1.8 1.8 0 1 1 2.55-2.55l.08.08a1.8 1.8 0 0 0 3.06-1.27v-.23a1.8 1.8 0 1 1 3.6 0v.12a1.8 1.8 0 0 0 3.07 1.27l.08-.08a1.8 1.8 0 1 1 2.55 2.55l-.08.08a1.8 1.8 0 0 0 1.27 3.06h.23a1.8 1.8 0 1 1 0 3.6h-.12A1.8 1.8 0 0 0 19.4 15Z"/></svg>
+                    </button>
+                    <button type="button" class="icon-button" @onclick="() => _integrations = true" title="Integrations (GitHub, Jira, Trello, Azure DevOps)" aria-label="Integrations">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="m8.1 8.1 2.2 6.2m5.6-6.2-2.2 6.2"/></svg>
+                    </button>
+                    <AccountMenu />
+                }
+                else
+                {
+                    <AuthorizeView>
+                        <Authorized>
+                            <button type="button" class="icon-button" @onclick="() => _aiSettings = true" title="AI providers and models" aria-label="AI settings">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 15 .08.08a1.8 1.8 0 1 1-2.55 2.55l-.08-.08a1.8 1.8 0 0 0-3.06 1.27v.23a1.8 1.8 0 1 1-3.6 0v-.12a1.8 1.8 0 0 0-3.07-1.27l-.08.08a1.8 1.8 0 1 1-2.55-2.55l.08-.08a1.8 1.8 0 0 0-1.27-3.06h-.23a1.8 1.8 0 1 1 0-3.6h.12a1.8 1.8 0 0 0 1.27-3.07l-.08-.08a1.8 1.8 0 1 1 2.55-2.55l.08.08a1.8 1.8 0 0 0 3.06-1.27v-.23a1.8 1.8 0 1 1 3.6 0v.12a1.8 1.8 0 0 0 3.07 1.27l.08-.08a1.8 1.8 0 1 1 2.55 2.55l-.08.08a1.8 1.8 0 0 0 1.27 3.06h.23a1.8 1.8 0 1 1 0 3.6h-.12A1.8 1.8 0 0 0 19.4 15Z"/></svg>
+                            </button>
+                            <button type="button" class="icon-button" @onclick="() => _integrations = true" title="Integrations (GitHub, Jira, Trello, Azure DevOps)" aria-label="Integrations">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="m8.1 8.1 2.2 6.2m5.6-6.2-2.2 6.2"/></svg>
+                            </button>
+                            <AccountMenu />
+                        </Authorized>
+                    </AuthorizeView>
+                }
+                <a class="icon-button" href="help" target="_blank" rel="noopener" title="Help (opens in a new tab)" aria-label="Help">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 1 1 4.3 1.75c-1.05 1.05-1.9 1.4-1.9 3.25M12 17.5h.01"/></svg>
+                </a>
+            </div>
+        </header>
+    }
     <main>
         @Body
     </main>
@@ -33,10 +61,18 @@
 
 @code {
     private bool _aiSettings, _integrations;
+    private bool IsLandingPage => string.IsNullOrEmpty(Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0].Trim('/'));
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
 
     private void CloseAiSettings()
     {
         _aiSettings = false;
         AiState.NotifyChanged();
     }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
 }

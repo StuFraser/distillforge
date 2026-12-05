@@ -232,21 +232,34 @@
                     <span class="tab placeholder">No categories yet</span>
                 }
                 <span class="tab-spacer"></span>
-                @if (ActiveCategory is not null)
+                @if (ActiveCategory is not null || CanEdit)
                 {
-                    <button type="button" class="icon-button" title="Push this category to a connected tool…" aria-label="Push this category to an integration"
-                            disabled="@(InActive.All(a => a.MergedIntoId is not null))" @onclick="() => _pushOpen = true">⤴</button>
-                    <ExportMenu WorkspaceTitle="@(_workspace?.Title ?? "")" ScopeName="@ActiveCategory.Name" Notes="InActive"
-                                OnEmail="() => OpenShare(1 + _categories.IndexOf(ActiveCategory))" />
-                }
-                @if (CanEdit)
-                {
-                    <button type="button" class="icon-button" title="Add category" aria-label="Add category" @onclick="OpenCategoryNew">＋</button>
-                    @if (ActiveCategory is not null)
-                    {
-                        <button type="button" class="icon-button" title="Edit category" aria-label="Edit category" @onclick="() => OpenCategoryEdit(ActiveCategory)">✎</button>
-                        <button type="button" class="icon-button danger" title="Delete category" aria-label="Delete category" @onclick="() => DeleteCategory(ActiveCategory)">✕</button>
-                    }
+                    <div class="category-actions" aria-label="Category actions">
+                        @if (ActiveCategory is not null)
+                        {
+                            <button type="button" class="icon-button" title="Push this category to a connected tool…" aria-label="Push this category to an integration"
+                                    disabled="@(InActive.All(a => a.MergedIntoId is not null))" @onclick="() => _pushOpen = true">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>
+                            </button>
+                            <ExportMenu WorkspaceTitle="@(_workspace?.Title ?? "")" ScopeName="@ActiveCategory.Name" Notes="InActive"
+                                        OnEmail="() => OpenShare(1 + _categories.IndexOf(ActiveCategory))" />
+                        }
+                        @if (CanEdit)
+                        {
+                            <button type="button" class="icon-button" title="Add category" aria-label="Add category" @onclick="OpenCategoryNew">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                            </button>
+                            @if (ActiveCategory is not null)
+                            {
+                                <button type="button" class="icon-button" title="Edit category" aria-label="Edit category" @onclick="() => OpenCategoryEdit(ActiveCategory)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 10-10a2.12 2.12 0 0 0-3-3l-10 10L4 20Z"/></svg>
+                                </button>
+                                <button type="button" class="icon-button danger" title="Delete category" aria-label="Delete category" @onclick="() => DeleteCategory(ActiveCategory)">
+                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+                                </button>
+                            }
+                        }
+                    </div>
                 }
             </nav>
             <NoteGrid Notes="InActive" CssClass="category-body" CanEdit="CanEdit" SelectedId="_selectedId" Drag="_drag"

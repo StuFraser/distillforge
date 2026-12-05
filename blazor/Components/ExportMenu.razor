@@ -1,7 +1,9 @@
 @inject IJSRuntime JS
 
 <button type="button" class="icon-button" @ref="_button" title="Export this category…" aria-label="Export this category" aria-haspopup="true"
-        aria-expanded="@_open.ToString().ToLowerInvariant()" disabled="@(Count == 0)" @onclick="Toggle">⇩</button>
+        aria-expanded="@_open.ToString().ToLowerInvariant()" disabled="@(Count == 0)" @onclick="Toggle">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M5 16v4h14v-4"/></svg>
+</button>
 @if (_open)
 {
     <div class="account-backdrop" @onclick="Close"></div>
